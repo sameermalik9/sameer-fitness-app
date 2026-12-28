@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Hanaa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#fff8ec;--card:#ffffff;--ink:#17352f;--muted:#6b7f78;--teal:#0f766e;--teal2:#14b8a6;--rose:#f6d9d4;--amber:#f59e0b;--line:#e7ddd0;--soft:#eef7f3}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:92px}
+body.dark{--bg:#10201c;--card:#18302a;--ink:#f2fbf7;--muted:#a9c2b9;--line:#2a4a42;--soft:#1d3a33;--rose:#4a2f33}
+header{padding:22px 18px 10px;max-width:760px;margin:auto}
+h1{margin:0;font-size:34px;letter-spacing:-.5px}h1 span{color:var(--teal)}
+.sub{color:var(--muted);margin:4px 0 0}.pill{display:inline-block;background:var(--rose);padding:5px 10px;border-radius:999px;font-size:13px;margin-top:10px}
+main{max-width:760px;margin:auto;padding:8px 14px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 4px 18px rgba(20,60,50,.06)}
+h2{margin:2px 0 8px;font-size:21px}h3{margin:18px 2px 6px}
+.note{color:var(--muted);font-size:14px;line-height:1.45}
+.search{width:100%;font-size:17px;padding:14px 16px;border:2px solid var(--teal2);border-radius:16px;background:var(--card);color:var(--ink)}
+.results button{display:block;width:100%;text-align:left;margin:8px 0;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:16px}
+.results small{display:block;color:var(--muted);margin-top:3px}
+details.ex{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 14px;margin:10px 0}
+details.ex summary{cursor:pointer;padding:12px 0;font-size:17px;font-weight:650;list-style:none}
+details.ex summary::-webkit-details-marker{display:none}
+.tag{float:right;font-size:12px;background:var(--soft);color:var(--teal);padding:4px 8px;border-radius:999px;font-weight:700}
+.cue{color:var(--muted);line-height:1.45;margin:0 0 10px}
+.caution{background:#fff4d6;color:#6b4e00;border-radius:12px;padding:9px 11px;font-size:14px;margin:8px 0}
+body.dark .caution{background:#3d3414;color:#ffe9a8}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}
+label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select,textarea{font-size:16px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+input[type=number]{width:82px}textarea{width:100%;min-height:44px}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer}
+.btn2{background:var(--soft);color:var(--teal);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.danger{background:none;border:0;color:#c0392b;font-weight:700;cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--muted);font-size:16px;font-weight:700;padding:12px 4px;border-radius:14px;cursor:pointer}
+nav button.on{background:var(--teal);color:#fff}
+.hist{border-top:1px solid var(--line);padding:11px 0}.hist b{font-size:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;display:none;z-index:9;font-weight:700}
+.stats{display:flex;gap:10px}.stat{flex:1;background:var(--soft);border-radius:16px;padding:14px;text-align:center}.stat b{font-size:26px;display:block}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Hanaa <span>· gentle fitness</span></h1>
+<p class="sub">Simple beginner workouts, kind to your back. Version 1</p>
+<span class="pill" id="offlinePill">Saves on this phone · daily auto backup</span>
+<button class="btn2" style="float:right" onclick="toggleTheme()">Dark</button>
+</header>
+<main id="app"></main>
+<nav id="tabs"></nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const EX=[
+ // A easy
+ ["sitstand","Sit to Stand (chair)","Easy","strength","Feet flat, lean forward a little, stand tall, sit down slowly. Use hands on chair if needed.","legs chair squat glutes"],
+ ["wallpush","Wall Push-Up","Easy","strength","Hands on wall at chest height, body straight, bend elbows, push away gently.","chest arms push"],
+ ["bridge","Glute Bridge","Easy","strength","Lie on back, knees bent, lift hips until shoulders-hips-knees line up, lower slowly.","glutes hips back"],
+ ["birddog","Bird Dog","Easy","core","Hands and knees, reach one arm and opposite leg long, hips level, switch sides.","core back balance"],
+ ["march","Standing March","Easy","cardio","Hold a counter if needed, lift knees one at a time, easy pace.","walk cardio legs"],
+ ["heelraise","Heel Raises","Easy","strength","Hold support, rise onto toes, pause, lower slowly.","calves ankles"],
+ ["seatedrow","Seated Band Row","Easy","strength","Sit tall, pull band to ribs, squeeze shoulder blades, release slowly. Light band only.","back arms band pull"],
+ ["deadbug","Dead Bug (modified)","Easy","core","On back, arms up, slowly lower one heel to floor, keep back gently pressed down.","core abs back"],
+ ["catcow","Cat-Cow","Easy","mobility","Hands and knees, gently round then arch within comfort. Small, slow movement.","back mobility stretch spine"],
+ ["breathing","Slow Breathing","Easy","mobility","Breathe in 4 counts, out 6 counts. Shoulders relaxed.","relax stress recovery"],
+ // B easy
+ ["steptouch","Step Touch","Easy","cardio","Step side to side, tap foot, swing arms gently. No jumping.","cardio dance legs"],
+ ["splitsquat","Supported Mini Split Squat","Easy","strength","Hold chair, one foot forward, bend knees a little only, stand up. Shallow and pain-free.","legs lunge chair"],
+ ["counterpush","Countertop Push-Up","Easy","strength","Hands on counter, body straight, lower chest toward counter, push away.","chest arms push"],
+ ["hinge","Hip Hinge Practice (no weight)","Easy","strength","Hands on hips, push hips back a little with flat back, stand tall squeezing glutes.","glutes hamstrings back form"],
+ ["sideleg","Standing Side Leg Lift","Easy","strength","Hold support, lift leg to side a little, toes forward, lower slowly.","hips glutes balance"],
+ ["pallof","Band Press-Out (light)","Easy","core","Hold light band at chest, press straight out, resist turning, bring back slowly.","core anti rotation band"],
+ ["clam","Clamshell","Easy","strength","Side-lying, knees bent, open top knee like a clam, hips still.","hips glutes"],
+ ["kneelift","Seated Knee Lifts","Easy","core","Sit tall on chair edge, lift one knee a little, lower, switch.","core hip chair"],
+ ["neckshoulder","Neck & Shoulder Rolls","Easy","mobility","Slow small rolls, drop shoulders down away from ears.","neck shoulders tension"],
+ ["childpose","Child's Pose (gentle)","Easy","mobility","Kneel, sit hips back, arms forward, only as far as comfortable.","back stretch relax"],
+ // Quick log easy
+ ["walkout","Walk Outside","Easy","activity","Easy pace, flat ground if possible. Stop and rest whenever needed.","walking cardio outdoor"],
+ ["walkin","Walk Inside / Treadmill","Easy","activity","Easy pace, hold rail only if needed for balance.","walking treadmill indoor"],
+ ["bike","Stationary Bike (easy)","Easy","activity","Seat high enough, light resistance, smooth pedalling.","cycling cardio"],
+ ["stretch","Gentle Stretching","Easy","activity","Slow stretches, no bouncing, breathe out as you ease in.","mobility flexibility"],
+ ["yoga","Gentle Yoga","Easy","activity","Beginner poses only, skip anything that hurts your back.","yoga mobility relax"],
+ ["physio","Physio Exercises","Easy","activity","Your prescribed exercises, exactly as your physio showed you.","physiotherapy rehab"],
+ ["swim","Gentle Swimming / Pool Walk","Easy","activity","Easy laps or walking in pool. Water supports your back.","pool water cardio"],
+ ["hottub","Hot Tub / Warm Bath","Easy","activity","Relax and let muscles loosen. Get out slowly.","recovery relax soak"],
+ ["housework","Light Housework","Easy","activity","Easy tidying, avoid heavy lifting and twisting.","home activity"],
+ ["garden","Light Gardening","Easy","activity","Short spells, kneel or sit, avoid heavy digging/lifting.","garden outdoor"],
+ ["otheract","Other Activity","Easy","activity","Anything else gentle. Write what you did in the note.","custom activity"],
+ // Searchable intermediate / other library
+ ["goblet","Goblet Squat to Chair","Intermediate","strength","Hold light weight at chest, sit back to chair, stand. Keep chest up.","legs squat weight"],
+ ["rdl","Light Dumbbell Romanian Deadlift","Intermediate","strength","Hinge hips back, weights close to legs, flat back, stop if back complains.","hamstrings glutes hinge"],
+ ["floorpress","Floor Press (light dumbbells)","Intermediate","strength","Lie on floor, press weights up, elbows stop at floor.","chest arms dumbbell"],
+ ["onearmrow","Supported One-Arm Row","Intermediate","strength","Other hand on chair, pull light weight to ribs, back flat and supported.","back dumbbell pull"],
+ ["stepup","Low Step-Up","Intermediate","strength","Low step, whole foot on, stand up slowly, hold rail.","legs stairs glutes"],
+ ["lateralraise","Light Lateral Raise","Intermediate","strength","Raise light weights to shoulder height, soft elbows, lower slowly.","shoulders dumbbell"],
+ ["curl","Light Bicep Curl","Intermediate","strength","Elbows by sides, curl light weights, lower slowly.","arms biceps dumbbell"],
+ ["tricepkick","Tricep Kickback (light)","Intermediate","strength","Hinge slightly with support, straighten elbow back, light weight only.","arms triceps"],
+ ["sideplank","Side Plank on Knees","Intermediate","core","Forearm down, knees bent, lift hips in a straight line.","core obliques plank"],
+ ["plankknees","Plank on Knees","Intermediate","core","Forearms down, knees on floor, body straight, breathe.","core plank abs"],
+ ["glutekick","Standing Glute Kickback","Intermediate","strength","Hold support, move leg back a little squeezing glute, no back arch.","glutes hips"],
+ ["bandpullapart","Band Pull-Apart","Intermediate","strength","Light band at chest, pull apart squeezing shoulder blades.","shoulders back band"],
+ ["chestfly","Band Chest Fly (light)","Intermediate","strength","Light band, bring hands together in front of chest slowly.","chest band"],
+ ["legpress","Leg Press Machine (light)","Intermediate","strength","Light weight, feet flat, do not let lower back round at bottom.","legs machine gym"],
+ ["latpulldown","Lat Pulldown (light)","Intermediate","strength","Pull bar to upper chest, sit tall, light weight.","back lats machine"],
+ ["seatedlegcurl","Seated Leg Curl (light)","Intermediate","strength","Curl heels down slowly, light weight, sit tall.","hamstrings machine"],
+ ["legext","Leg Extension (light)","Intermediate","strength","Straighten knees slowly, light weight.","quads machine knees"],
+ ["elliptical","Elliptical (easy)","Intermediate","activity","Smooth, low impact, easy resistance, stand tall.","cardio gym"],
+ ["rower","Rowing Machine (gentle)","Intermediate","activity","Only if back feels fine: legs, then lean a little, then arms. Light and smooth.","cardio row back"],
+ ["inclinewalk","Incline Walk (gentle)","Intermediate","activity","Small incline, easy speed, no holding on tight.","walking treadmill cardio"],
+ ["balance","Single-Leg Balance","Easy","mobility","Hold support nearby, stand on one leg, switch sides.","balance ankles"],
+ ["tandem","Heel-to-Toe Walk","Easy","mobility","Walk a straight line heel to toe near a wall.","balance walk"],
+ ["hipflexor","Hip Flexor Stretch","Easy","mobility","Half-kneeling or standing, tuck tailbone a little, gentle stretch front of hip.","hips stretch"],
+ ["hamstretch","Hamstring Stretch (lying)","Easy","mobility","On back, strap/towel around foot, leg up gently.","hamstrings stretch legs"],
+ ["piriformis","Figure-4 Glute Stretch","Easy","mobility","On back, ankle over opposite knee, draw legs in gently.","glutes hips stretch"],
+ ["thoracic","Open Book Thoracic Stretch","Easy","mobility","Side-lying, open top arm across like a book, follow with eyes.","upper back mobility"],
+ ["foamroll","Foam Rolling (gentle)","Easy","mobility","Slow, light pressure. Avoid rolling directly on sore lower back.","recovery massage"],
+ ["sauna","Sauna","Easy","activity","Short session, hydrate, get up slowly.","recovery heat relax"],
+ ["dance","Gentle Dance / Movement","Easy","activity","Music on, move gently, no jumping or twisting hard.","cardio fun movement"],
+ ["pilates","Beginner Pilates (mat)","Intermediate","activity","Beginner mat work, small controlled movements, stop if back hurts.","core pilates mat"],
+ ["taiichi","Tai Chi / Qigong","Easy","activity","Slow flowing movements, great for balance and calm.","balance calm mobility"],
+ ["stairslow","Stairs (slow, with rail)","Intermediate","activity","One step at a time, use rail, rest as needed.","stairs legs cardio"]
+].map(a=>({id:a[0],name:a[1],level:a[2],type:a[3],cue:a[4],tags:a[5]}));
+const byId={};EX.forEach(e=>byId[e.id]=e);
+const PLANS={
+ A:{title:"Workout A · Gentle Strength",ids:["sitstand","wallpush","bridge","birddog","seatedrow","heelraise","deadbug","march","catcow","breathing"]},
+ B:{title:"Workout B · Gentle Strength",ids:["steptouch","splitsquat","counterpush","hinge","sideleg","clam","pallof","kneelift","neckshoulder","childpose"]},
+ quick:{title:"Quick log",ids:["walkout","walkin","bike","stretch","yoga","physio","swim","hottub","housework","garden","otheract"]}
+};
+const KEY="hanaaFitnessV1", SNAPKEY="hanaaSnapshotsV1";
+let tab="A";
+let state=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{logs:[],extras:{A:[],B:[],quick:[]},drafts:{},theme:"light",lastBackup:""}}catch(e){return{logs:[],extras:{A:[],B:[],quick:[]},drafts:{},theme:"light",lastBackup:""}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));scheduleSnapshot()}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
+function toggleTheme(){state.theme=state.theme==="dark"?"light":"dark";save();render()}
+// ---------- Daily auto backup snapshots (IndexedDB, localStorage fallback) ----------
+let snapTimer=null;
+function scheduleSnapshot(){clearTimeout(snapTimer);snapTimer=setTimeout(()=>snapshot("change"),1500)}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("hanaaBackups",1);r.onupgradeneeded=()=>r.result.createObjectStore("snaps",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function snapPut(s){try{const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction("snaps","readwrite");tx.objectStore("snaps").put(s);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(e){const a=JSON.parse(localStorage.getItem(SNAPKEY)||"[]");a.push(s);localStorage.setItem(SNAPKEY,JSON.stringify(a.slice(-40)))}}
+async function snapAll(){try{const db=await idb();return await new Promise((res,rej)=>{const q=db.transaction("snaps").objectStore("snaps").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){return JSON.parse(localStorage.getItem(SNAPKEY)||"[]")}}
+async function snapshot(kind){
+ const snaps=await snapAll();const t=today();
+ if(kind==="daily"&&snaps.some(s=>s.kind==="daily"&&s.day===t))return;
+ const data=JSON.stringify(state);
+ if(snaps.length&&snaps[snaps.length-1].data===data&&kind!=="daily")return;
+ await snapPut({id:Date.now()+"-"+kind,kind,day:t,at:new Date().toISOString(),data});
+ state.lastBackup=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(state));
+ // prune: keep daily 14 days + newest 10 others
+ const all=(await snapAll()).sort((a,b)=>a.at<b.at?-1:1);
+ const dailies=all.filter(s=>s.kind==="daily").slice(-14),others=all.filter(s=>s.kind!=="daily").slice(-10);
+ const keep=new Set([...dailies,...others].map(s=>s.id));
+ try{const db=await idb();const tx=db.transaction("snaps","readwrite");all.forEach(s=>{if(!keep.has(s.id))tx.objectStore("snaps").delete(s.id)})}catch(e){}
+ renderBackupInfo();
+}
+async function restoreSnap(id){
+ const snaps=await snapAll();const s=snaps.find(x=>x.id===id);if(!s)return;
+ if(!confirm("Restore this backup? Your current progress is saved first as a restore point."))return;
+ await snapshot("pre-restore");state=JSON.parse(s.data);save();render();toast("Backup restored");
+}
+async function renderBackupInfo(){
+ const el=document.getElementById("backupInfo");if(!el)return;
+ const snaps=(await snapAll()).sort((a,b)=>a.at<b.at?1:-1);
+ el.innerHTML="<p class='note'>Daily auto backup: <b>"+(state.lastBackup?new Date(state.lastBackup).toLocaleString():"today")+"</b> · restore points kept on this phone: "+snaps.length+" (daily kept 14 days). Works offline. About once a week, share the single backup file to Files / iCloud so a lost phone cannot lose progress.</p>"+
+ snaps.slice(0,10).map(s=>"<div class='hist'><b>"+esc(s.kind)+"</b> · "+new Date(s.at).toLocaleString()+" <button class='btn2' onclick=\"restoreSnap('"+s.id+"')\">Restore</button></div>").join("");
+}
+async function shareBackup(){
+ const file=new File([JSON.stringify({app:"Hanaa",exported:new Date().toISOString(),state},null,2)],"hanaa-backup-"+today()+".json",{type:"application/json"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Hanaa backup"})}
+ else{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click()}
+}
+function importBackup(input){
+ const f=input.files[0];if(!f)return;const r=new FileReader();
+ r.onload=async()=>{try{const j=JSON.parse(r.result);await snapshot("pre-import");state=j.state||j;save();render();toast("Backup imported")}catch(e){alert("That file could not be read as a Hanaa backup.")}};
+ r.readAsText(f);
+}
+// ---------- Logging ----------
+function draft(k,v){if(v===undefined)return state.drafts[k]??"";state.drafts[k]=v;localStorage.setItem(KEY,JSON.stringify(state))}
+function lastLog(exId){return [...state.logs].reverse().find(l=>l.exId===exId)}
+function logExercise(tabKey,exId){
+ const g=id=>document.getElementById(id);
+ const date=g("date-"+tabKey+"-"+exId).value||today();
+ if(date>today()){alert("Date cannot be in the future.");return}
+ const ex=byId[exId];const entry={id:Date.now()+"",date,tab:tabKey,exId,name:ex.name,note:g("note-"+tabKey+"-"+exId).value.trim(),feeling:g("feel-"+tabKey+"-"+exId).value};
+ if(ex.type==="activity"||ex.type==="mobility"&&g("mins-"+tabKey+"-"+exId)){entry.mins=+g("mins-"+tabKey+"-"+exId).value||0}
+ if(g("reps-"+tabKey+"-"+exId)){entry.sets=[1,2].map(i=>({reps:+g("reps"+i+"-"+tabKey+"-"+exId).value||0,weight:+g("wt"+i+"-"+tabKey+"-"+exId).value||0})).filter(s=>s.reps>0)}
+ state.logs.push(entry);save();render();toast("Saved · "+ex.name);
+}
+function deleteLog(id){if(confirm("Delete this entry?")){state.logs=state.logs.filter(l=>l.id!==id);save();render()}}
+function card(tabKey,ex,open){
+ const last=lastLog(ex.id);const d=k=>esc(draft(tabKey+ex.id+k));
+ const isAct=ex.type==="activity";
+ let fields="";
+ if(isAct){fields="<div class='row'><label>Minutes<input type='number' min='0' id='mins-"+tabKey+"-"+ex.id+"' value='"+(d("mins")||10)+"' oninput=\"draft('"+tabKey+ex.id+"mins',this.value)\"></label></div>"}
+ else{fields="<div class='row'>"+[1,2].map(i=>"<label>Set "+i+" reps<input type='number' min='0' id='reps"+i+"-"+tabKey+"-"+ex.id+"' value='"+(d("reps"+i)||(last&&last.sets&&last.sets[i-1]?last.sets[i-1].reps:8))+"' oninput=\"draft('"+tabKey+ex.id+"reps"+i+"',this.value)\"></label><label>lb (optional)<input type='number' min='0' step='0.5' id='wt"+i+"-"+tabKey+"-"+ex.id+"' value='"+(d("wt"+i)||(last&&last.sets&&last.sets[i-1]?last.sets[i-1].weight:""))+"' oninput=\"draft('"+tabKey+ex.id+"wt"+i+"',this.value)\"></label>").join("")+"</div><input type='hidden' id='reps-"+tabKey+"-"+ex.id+"' value='1'>"}
+ return "<details class='ex' id='card-"+tabKey+"-"+ex.id+"'"+(open?" open":"")+"><summary>"+esc(ex.name)+"<span class='tag'>"+ex.level+"</span></summary>"+
+ "<p class='cue'>"+esc(ex.cue)+"</p>"+
+ (ex.level==="Intermediate"?"<div class='caution'>Intermediate: start light, perfect form, stop if your back hurts. Skip on a bad-back day.</div>":"")+
+ (last?"<p class='note'>Last time ("+last.date+"): "+(last.mins?last.mins+" min":(last.sets||[]).map(s=>s.reps+(s.weight?" × "+s.weight+" lb":"")).join(", "))+"</p>":"")+
+ fields+
+ "<div class='row'><label>Date<input type='date' max='"+today()+"' id='date-"+tabKey+"-"+ex.id+"' value='"+today()+"'></label>"+
+ "<label>How did it feel?<select id='feel-"+tabKey+"-"+ex.id+"'><option>Easy</option><option selected>Okay</option><option>Hard</option><option>Back sore</option></select></label></div>"+
+ "<textarea id='note-"+tabKey+"-"+ex.id+"' placeholder='Note (optional)'></textarea>"+
+ "<div class='row'><button class='btn' onclick=\"logExercise('"+tabKey+"','"+ex.id+"')\">Save</button></div></details>";
+}
+function searchBox(tabKey){
+ return "<input class='search' id='search-"+tabKey+"' placeholder='Search any exercise or activity…' oninput=\"doSearch('"+tabKey+"',this.value)\"><div class='results' id='results-"+tabKey+"'></div>";
+}
+function doSearch(tabKey,q){
+ q=q.trim().toLowerCase();const box=document.getElementById("results-"+tabKey);
+ if(!q){box.innerHTML="";return}
+ const hits=EX.filter(e=>(e.name+" "+e.tags+" "+e.level+" "+e.type).toLowerCase().includes(q)).slice(0,12);
+ box.innerHTML=hits.length?hits.map(e=>"<button onclick=\"addExtra('"+tabKey+"','"+e.id+"')\">"+esc(e.name)+" · "+e.level+"<small>"+esc(e.cue)+"</small></button>").join(""):"<p class='note'>No match. Try walk, stretch, glutes, core, band…</p>";
+}
+function addExtra(tabKey,exId){
+ if(!PLANS[tabKey].ids.includes(exId)&&!state.extras[tabKey].includes(exId))state.extras[tabKey].push(exId);
+ save();render();
+ const el=document.getElementById("card-"+tabKey+"-"+exId);
+ if(el){el.open=true;el.scrollIntoView({behavior:"smooth",block:"center"})}
+}
+function historyHTML(){
+ const logs=[...state.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ if(!logs.length)return "<p class='note'>Nothing logged yet. Your progress will show here.</p>";
+ return logs.slice(0,60).map(l=>"<div class='hist'><b>"+esc(l.name)+"</b> · "+l.date+" · "+(l.tab==="quick"?"Quick log":"Workout "+l.tab)+"<br><span class='note'>"+(l.mins?l.mins+" min":(l.sets||[]).map(s=>s.reps+" reps"+(s.weight?" × "+s.weight+" lb":"")).join(", "))+(l.feeling?" · "+esc(l.feeling):"")+(l.note?" · "+esc(l.note):"")+"</span> <button class='danger' onclick=\"deleteLog('"+l.id+"')\">Delete</button></div>").join("");
+}
+function weekCount(){
+ const d=new Date();d.setDate(d.getDate()-6);const from=d.toISOString().slice(0,10);
+ return state.logs.filter(l=>l.date>=from).length;
+}
+function render(){
+ document.body.className=state.theme==="dark"?"dark":"";
+ document.getElementById("offlinePill").textContent=navigator.onLine?"Saves on this phone · daily auto backup":"Offline · everything still saves on this phone";
+ const plan=PLANS[tab];
+ let h="<div class='card'><h2>"+plan.title+"</h2><p class='note'>"+(tab==="quick"?"Log walks, stretching, physio and other gentle activity.":"Easy, back-friendly exercises. 2 sets, rest about a minute between sets. Mild effort is perfect, pain is a stop sign.")+"</p>"+
+ "<div class='stats'><div class='stat'><b>"+weekCount()+"</b>last 7 days</div><div class='stat'><b>"+state.logs.length+"</b>total saved</div></div></div>";
+ h+="<h3>Search</h3>"+searchBox(tab);
+ h+="<h3>"+(tab==="quick"?"Activities":"Strength & gentle movement")+"</h3>";
+ h+=plan.ids.map(id=>card(tab,byId[id],false)).join("");
+ if(state.extras[tab].length){h+="<h3>Extra you added</h3>"+state.extras[tab].map(id=>card(tab,byId[id],true)).join("")}
+ h+="<div class='card'><h2>Your progress</h2>"+historyHTML()+"</div>";
+ h+="<div class='card'><h2>Offline & daily backup</h2><div id='backupInfo'></div>"+
+ "<div class='row'><button class='btn' onclick='shareBackup()'>Share backup file</button>"+
+ "<label class='btn2'>Import backup<input type='file' accept='.json,application/json' class='hidden' onchange='importBackup(this)'></label></div>"+
+ "<p class='note'>Install: open this link in Safari once online → Share → Add to Home Screen. Then use the Hanaa icon like a normal app, offline included. No ZIP, one backup file.</p>"+
+ "<p class='note'>Back safety: stop and rest if you get sharp pain, pain travelling down a leg, numbness or weakness, and check with your doctor or physio. This app is general gentle exercise, not medical treatment.</p></div>";
+ document.getElementById("app").innerHTML=h;
+ document.getElementById("tabs").innerHTML=[["A","A"],["B","B"],["quick","Quick log"]].map(t=>"<button class='"+(tab===t[0]?"on":"")+"' onclick=\"tab='"+t[0]+"';render();window.scrollTo(0,0)\">"+t[1]+"</button>").join("");
+ renderBackupInfo();
+}
+window.addEventListener("online",render);window.addEventListener("offline",render);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)snapshot("change")});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+render();snapshot("daily");
+</script>
+</body>
+</html>
