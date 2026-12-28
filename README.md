@@ -8,7 +8,7 @@ A polished, mobile-first workout app with Tuesday, Thursday, and Saturday plans 
 - Tue, Thu, Sat, and Quick log tabs, each day tab showing done count and a checkmark when finished
 - Opens on today's plan on Tue, Thu, or Sat, otherwise on Quick log
 - Tuesday, Thursday, and Saturday strength and stretch plans
-- Quick log for cardio, hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
+- Quick log for cardio (including indoor walk and outdoor walk), hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
 - Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
 - Tap a lift card to edit reps and weight in lb, pre-filled from last time
 - Planks use seconds, stretches use a single Done button
