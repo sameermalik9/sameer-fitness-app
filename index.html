@@ -136,6 +136,21 @@ label.field input:focus{border-color:var(--teal2)}
 .put-btn:active{transform:scale(.97)}
 .put-undo{border:1px solid var(--line);background:var(--card2);color:var(--teal);border-radius:14px;padding:11px 18px;font-weight:900;margin-top:10px}
 .put-undo:disabled{opacity:.4;cursor:default}
+.search-box{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--teal2);border-radius:18px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
+.search-box span{font-size:20px}
+.search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;padding:9px 2px}
+.search-clear{border:0;background:var(--teal-soft);color:var(--teal);border-radius:12px;padding:9px 12px;font-weight:900}
+.search-results{margin-top:10px;display:grid;gap:8px}
+.search-result{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:17px;padding:11px 12px;box-shadow:var(--shadow)}
+.search-result:active{border-color:var(--teal2)}
+.put-manual{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;text-align:left}
+.put-manual .log-btn{margin-top:10px}
+.put-edit{display:grid;gap:9px;margin-top:10px}
+.put-edit-row{display:flex;gap:8px}
+.put-edit-row button{flex:1;border-radius:13px;padding:10px;font-weight:900;border:1px solid var(--line);background:var(--card2);color:var(--teal)}
+.put-edit-row button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+input[type="datetime-local"]{min-height:48px}
+.flash{outline:3px solid var(--teal2);outline-offset:2px}
 @media(max-width:430px){h1{font-size:24px}.tab{padding:9px 2px}.tab strong{font-size:11.5px}.tab span{font-size:10.5px}.set-row{grid-template-columns:54px 1fr 1fr}}
 </style>
 </head>
@@ -155,6 +170,7 @@ label.field input:focus{border-color:var(--teal2)}
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,9);
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 
 const PLANS = {
   Tue:{label:"A",
@@ -253,6 +269,9 @@ let drafts=loadJSON(DRAFTS_KEY,{});
 if(!drafts||typeof drafts!=="object"||Array.isArray(drafts)) drafts={};
 const expanded=new Set();
 const quickState={};
+let searchQuery="";
+let putManualValue="",putEditingId=null,putEditValue="";
+const expandedPutDays=new Set();
 
 function dateStr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function parseDate(s){const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)}
@@ -274,25 +293,53 @@ function savePut(){localStorage.setItem(PUT_KEY,JSON.stringify(putTaps))}
 function putDay(at){return dateStr(new Date(at))}
 function putToday(){const t=today();return putTaps.filter(x=>putDay(x.at)===t)}
 function putTime(at){return new Date(at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}
+function localInputValue(date=new Date()){
+  const pad=n=>String(n).padStart(2,"0");
+  return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes());
+}
+function putItemHtml(x,label){
+  if(putEditingId===x.id){
+    return `<div class="card"><div class="hist-main"><strong>Edit Put time</strong><span>${esc(fullDate(putDay(x.at)))} · ${esc(putTime(x.at))}</span></div>
+      <div class="put-edit"><label class="field">Date and time
+        <input type="datetime-local" value="${esc(putEditValue||localInputValue(new Date(x.at)))}" max="${esc(localInputValue())}" data-put-edit-input="1"></label>
+        <div class="put-edit-row"><button type="button" data-action="put-edit-cancel">Cancel</button>
+        <button type="button" class="primary" data-action="put-edit-save" data-id="${x.id}">Save time</button></div>
+      </div></div>`;
+  }
+  return `<div class="hist-item"><span class="tile">•</span>
+    <div class="hist-main"><strong>${esc(putTime(x.at))}</strong><span>${esc(label)}</span></div>
+    <button type="button" class="remove" style="color:var(--teal)" data-action="put-edit" data-id="${x.id}">Edit</button>
+    <button type="button" class="remove" data-action="put-delete" data-id="${x.id}">Delete</button></div>`;
+}
 function renderPut(){
   const list=putToday(), groups={};
-  putTaps.forEach(x=>{const d=putDay(x.at);groups[d]=(groups[d]||0)+1});
+  putTaps.forEach(x=>{const d=putDay(x.at);(groups[d]??=[]).push(x)});
   const days=Object.keys(groups).sort().reverse();
+  if(!putManualValue)putManualValue=localInputValue();
   return `<section class="card put-card">
       <div class="section-title" style="margin:0 0 12px">Put</div>
       <div class="put-count">${list.length}</div>
       <div class="put-label">Today</div>
       <button type="button" class="put-btn" data-action="put-tap" aria-label="Put">Put</button>
       <button type="button" class="put-undo" data-action="put-undo" ${putTaps.length?"":"disabled"}>Undo last</button>
-      <p class="note">Saved on this phone only.</p>
+      <div class="put-manual">
+        <label class="field">Add a Put time
+          <input type="datetime-local" value="${esc(putManualValue)}" max="${esc(localInputValue())}" data-put-manual-input="1">
+        </label>
+        <button type="button" class="log-btn" data-action="put-add-manual">Add Put</button>
+        <p class="note" style="text-align:left;margin-left:0">Use this for an earlier time today, or any past day. Saved on this phone only.</p>
+      </div>
     </section>
     <h2 class="section-title">Today</h2>
-    ${list.length?[...list].reverse().map((x,i)=>`<div class="hist-item"><span class="tile">•</span>
-      <div class="hist-main"><strong>${esc(putTime(x.at))}</strong><span>${list.length-i} of ${list.length}</span></div>
-      <button type="button" class="remove" data-action="put-delete" data-id="${x.id}">Delete</button></div>`).join(""):`<div class="empty">Nothing yet today.</div>`}
+    ${list.length?[...list].reverse().map((x,i)=>putItemHtml(x,(list.length-i)+" of "+list.length)).join(""):`<div class="empty">Nothing yet today.</div>`}
     <h2 class="section-title">History</h2>
-    ${days.length?days.map(d=>`<div class="hist-item"><span class="tile">•</span>
-      <div class="hist-main"><strong>${groups[d]}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div></div>`).join(""):`<div class="empty">No history yet.</div>`}`;
+    ${days.length?days.map(d=>{
+      const dayList=groups[d],open=expandedPutDays.has(d);
+      return `<div class="hist-item"><span class="tile">•</span>
+        <div class="hist-main"><strong>${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
+        <button type="button" class="remove" style="color:var(--teal)" data-action="put-day-toggle" data-day="${d}">${open?"Hide":"Times"}</button></div>
+        ${open?[...dayList].reverse().map((x,i)=>putItemHtml(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
+    }).join(""):`<div class="empty">No history yet.</div>`}`;
 }
 function sortedWeights(){return [...weights].sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt))}
 function latestWeight(){const w=sortedWeights();return w.length?w[w.length-1]:null}
@@ -391,7 +438,7 @@ function setEditor(plan,ex,sets,scope){
 }
 function liftCard(plan,ex){
   const sets=getSets(plan,ex), key=plan+"|"+ex.name, done=sets.filter(s=>s.done).length>=2;
-  return `<article class="card ${done?"done":""} ${expanded.has(key)?"open":""}">
+  return `<article id="card-${plan}-${slug(ex.name)}" class="card ${done?"done":""} ${expanded.has(key)?"open":""}">
     <button type="button" class="card-head" data-action="expand" data-key="${esc(key)}" aria-expanded="${expanded.has(key)}">
       <span class="tile">${ex.icon}</span>
       <span class="card-title"><strong>${esc(ex.name)}</strong><span>${esc(ex.target)}${done?" · ✓ Done":""}</span></span>
@@ -403,7 +450,7 @@ function liftCard(plan,ex){
 }
 function stretchCard(plan,ex){
   const done=!!dayEntry(plan,ex.name);
-  return `<article class="card ${done?"done":""}">
+  return `<article id="card-${plan}-${slug(ex.name)}" class="card ${done?"done":""}">
     <div class="card-head" style="cursor:default">
       <span class="tile">${ex.icon}</span>
       <span class="card-title"><strong>${esc(ex.name)}</strong><span>Stretch${done?" · ✓ Done":""}</span></span>
@@ -435,7 +482,7 @@ function quickCard(item){
       <button type="button" class="log-btn" data-action="log-quick" data-name="${esc(item.name)}">Log ${esc(item.name)}</button>`;
   }
   const loggedName=item.type==="other"?null:item.name;
-  return `<article class="card ${expanded.has(key)?"open":""}">
+  return `<article id="card-Quick-${slug(item.name)}" class="card ${expanded.has(key)?"open":""}">
     <button type="button" class="card-head" data-action="expand" data-key="${esc(key)}" aria-expanded="${expanded.has(key)}">
       <span class="tile">${item.icon}</span>
       <span class="card-title"><strong>${esc(item.name)}</strong><span>${item.type==="lift"?"2 sets · reps and weight in lb":item.type==="therapy"?"Optional minutes and a note":"Tap to log"}</span></span>
@@ -463,8 +510,99 @@ function renderPlan(plan){
     <h2 class="section-title">Stretches</h2>
     ${p.stretches.map(ex=>stretchCard(plan,ex)).join("")}`;
 }
+
+const SEARCH_SYNONYMS={
+  "Indoor walk":"walking stroll steps treadmill indoor cardio recovery",
+  "Outdoor walk":"walking stroll steps outside park cardio recovery",
+  "Treadmill":"running run jog walking cardio",
+  "Elliptical":"cross trainer cardio machine",
+  "Track jog":"running run jogging sprint cardio",
+  "Hot tub":"jacuzzi spa soak recovery relax bath",
+  "Squats":"squat lower body legs strength",
+  "Bench squats":"squat box squat lower body legs strength",
+  "Leg press":"legs lower body quads strength machine",
+  "Chest press":"bench press upper body pecs strength machine",
+  "Incline dumbbell":"incline press chest upper body dumbbells strength",
+  "Physio":"physiotherapy physical therapy rehab recovery",
+  "TMJ":"jaw therapy recovery",
+  "Chiro":"chiropractor chiropractic back therapy recovery",
+  "Other activity":"custom anything swim swimming bike cycling yoga sport",
+  "Goblet squat":"squat lower body legs dumbbell strength",
+  "Goblet squat to bench":"squat box bench lower body legs strength",
+  "Chest press machine":"bench press chest upper body pecs machine strength",
+  "Incline chest press":"incline bench chest upper body pecs strength",
+  "Seated cable row":"row back upper body cable strength",
+  "Chest-supported dumbbell row":"row back upper body dumbbells strength",
+  "Glute bridges":"glutes hips butt lower body bridge strength",
+  "Cable pull-through":"glutes hips hamstrings lower body cable strength",
+  "Seated hamstring curl":"hamstrings legs lower body curl machine strength",
+  "Face pull":"shoulders rear delts upper back cable strength",
+  "Forearm plank":"core abs plank hold",
+  "Dead bug":"core abs stomach",
+  "Pallof press":"core abs anti rotation cable",
+  "Side plank knees bent":"core abs obliques plank hold"
+};
+function searchIndex(){
+  const out=[];
+  QUICK.forEach(g=>g.items.forEach(item=>out.push({
+    name:item.name,icon:item.icon,where:"Quick log · "+g.title,kind:"quick",target:item.name,
+    keywords:[g.title,item.type,SEARCH_SYNONYMS[item.name]||""].join(" ")
+  })));
+  Object.entries(PLANS).forEach(([plan,p])=>{
+    p.strength.forEach(ex=>out.push({
+      name:ex.name,icon:ex.icon,where:"Workout "+p.label+" · Strength",kind:"plan",target:plan+"|"+ex.name,
+      keywords:["workout "+p.label,plan,ex.type,ex.target,SEARCH_SYNONYMS[ex.name]||""].join(" ")
+    }));
+    p.stretches.forEach(ex=>out.push({
+      name:ex.name,icon:ex.icon,where:"Workout "+p.label+" · Stretch",kind:"plan",target:plan+"|"+ex.name,
+      keywords:["workout "+p.label,plan,"stretch stretching mobility recovery flexibility"].join(" ")
+    }));
+  });
+  out.push({name:"Weight",icon:"⚖️",where:"Weight tab · graph and history",kind:"tab",target:"Weight",keywords:"weigh scale lb pounds bodyweight graph renpho"});
+  out.push({name:"Put",icon:"•",where:"Put tab · tap and times",kind:"tab",target:"Put",keywords:"put tap time timestamp count today history"});
+  out.push({name:"History",icon:"🕘",where:"Past workouts by day",kind:"section",target:"history-section",keywords:"past logged workouts entries delete"});
+  out.push({name:"Last 7 days",icon:"📊",where:"Active days, minutes and km",kind:"section",target:"summary-section",keywords:"summary week active minutes kilometres km stats"});
+  out.push({name:"Export backup",icon:"⬇",where:"Save all app data",kind:"action",target:"export",keywords:"backup download save data"});
+  out.push({name:"Import Apple Health sync",icon:"⌚",where:"Apple Watch and RENPHO weight",kind:"action",target:"import",keywords:"apple watch health sync import backup renpho"});
+  const known=new Set(out.map(x=>x.name.toLowerCase()));
+  [...new Set(entries.map(e=>e.name).filter(Boolean))].forEach(name=>{
+    if(!known.has(name.toLowerCase()))out.push({
+      name,icon:ICONS[name]||"✨",where:"From your history · log again",kind:"history-name",target:name,
+      keywords:"history past logged activity other custom"
+    });
+  });
+  return out;
+}
+function searchResultsHtml(){
+  const q=searchQuery.trim().toLowerCase();
+  if(!q)return `<p class="note" style="text-align:left;margin-left:2px">Search any activity, exercise, stretch, workout, Weight or Put. Tap a result to open it ready to log.</p>`;
+  const tokens=q.split(/\s+/).filter(Boolean);
+  const scored=searchIndex().map(item=>{
+    const name=item.name.toLowerCase(),hay=(item.name+" "+item.where+" "+item.keywords).toLowerCase();
+    if(!tokens.every(t=>hay.includes(t)))return null;
+    let score=0;
+    if(name===q)score+=100;else if(name.startsWith(q))score+=60;else if(name.includes(q))score+=40;
+    tokens.forEach(t=>{if(name.includes(t))score+=10});
+    return{item,score};
+  }).filter(Boolean).sort((a,b)=>b.score-a.score||a.item.name.localeCompare(b.item.name)).slice(0,30);
+  if(!scored.length)return `<div class="empty">No match for “${esc(searchQuery.trim())}”.<br>Try “walk”, “squat”, “chest”, “stretch” or “weight”, or log it under Other activity below.</div>`;
+  return `<p class="note" style="text-align:left;margin-left:2px">${scored.length} result${scored.length===1?"":"s"} · tap to open</p>`+
+    scored.map(({item})=>`<button type="button" class="search-result" data-action="search-go" data-kind="${item.kind}" data-target="${esc(item.target)}">
+      <span class="tile">${item.icon}</span>
+      <span class="hist-main"><strong>${esc(item.name)}</strong><span>${esc(item.where)}</span></span>
+      <span class="chev">›</span></button>`).join("");
+}
+function renderSearch(){
+  return `<h2 class="section-title">Search</h2>
+    <div class="search-box"><span aria-hidden="true">🔎</span>
+      <input id="searchInput" type="search" value="${esc(searchQuery)}" placeholder="Search activity or exercise" autocomplete="off" data-search-input="1" aria-label="Search activity or exercise">
+      ${searchQuery?`<button type="button" class="search-clear" data-action="search-clear">Clear</button>`:""}
+    </div>
+    <div class="search-results" id="searchResults">${searchResultsHtml()}</div>`;
+}
+
 function renderQuick(){
-  return QUICK.map(g=>`<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`).join("");
+  return renderSearch()+QUICK.map(g=>`<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`).join("");
 }
 function renderSummary(){
   const start=addDays(selectedDate,-6);
@@ -473,7 +611,7 @@ function renderSummary(){
   const minutes=inRange.reduce((sum,e)=>sum+(Number(e.minutes)||0),0);
   const km=inRange.reduce((sum,e)=>sum+(Number(e.distanceKm)||0),0);
   const fmt=n=>Number.isInteger(n)?n:n.toFixed(1);
-  return `<h2 class="section-title">Last 7 days</h2>
+  return `<h2 class="section-title" id="summary-section">Last 7 days</h2>
     <section class="summary">
       <div class="stat"><strong>${active}</strong><span>Active days</span></div>
       <div class="stat"><strong>${fmt(minutes)}</strong><span>Total minutes</span></div>
@@ -482,10 +620,10 @@ function renderSummary(){
 }
 function renderHistory(){
   const sorted=[...entries].sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
-  if(!sorted.length)return `<h2 class="section-title">History</h2><div class="empty">No workouts logged yet.<br>Your first checkmark starts the streak.</div>${backupHtml()}`;
+  if(!sorted.length)return `<h2 class="section-title" id="history-section">History</h2><div class="empty">No workouts logged yet.<br>Your first checkmark starts the streak.</div>${backupHtml()}`;
   const groups={};
   sorted.forEach(e=>{(groups[e.date]??=[]).push(e)});
-  return `<h2 class="section-title">History</h2>`+Object.keys(groups).sort().reverse().map(date=>`
+  return `<h2 class="section-title" id="history-section">History</h2>`+Object.keys(groups).sort().reverse().map(date=>`
     <section class="history-day">
       <div class="history-head"><strong>${esc(dateLabel(date))}</strong><span>${esc(fullDate(date))}</span></div>
       ${groups[date].map(e=>`<div class="hist-item">
@@ -496,7 +634,7 @@ function renderHistory(){
     </section>`).join("")+backupHtml();
 }
 function backupHtml(){
-  return `<div class="backup">
+  return `<div class="backup" id="backup-section">
       <button type="button" data-action="export">⬇ Export backup</button>
       <button type="button" data-action="import">⌚ Import Apple Health sync</button>
     </div>
@@ -650,7 +788,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 12 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 13 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -765,6 +903,66 @@ document.addEventListener("click",e=>{
   else if(a==="delete-weight"){
     weights=weights.filter(w=>w.id!==btn.dataset.id);saveWeights();toast("Weight entry deleted");render();
   }
+  else if(a==="search-clear"){searchQuery="";render();const i=$("#searchInput");if(i)i.focus()}
+  else if(a==="search-go"){
+    const kind=btn.dataset.kind,target=btn.dataset.target;
+    let scrollId=null;
+    if(kind==="quick"){
+      activeTab="Quick";expanded.add("Quick|"+target);scrollId="card-Quick-"+slug(target);
+    }else if(kind==="plan"){
+      const[plan,name]=target.split("|");activeTab=plan;expanded.add(target);scrollId="card-"+plan+"-"+slug(name);
+    }else if(kind==="tab"){
+      activeTab=target;
+    }else if(kind==="history-name"){
+      activeTab="Quick";expanded.add("Quick|Other activity");
+      getQuick(findQuickItem("Other activity")).otherName=target;
+      scrollId="card-Quick-other-activity";
+    }else if(kind==="section"){
+      if(activeTab==="Weight"||activeTab==="Put")activeTab="Quick";
+      scrollId=target;
+    }else if(kind==="action"){
+      if(target==="export"||target==="import"){
+        const proxy=document.querySelector(`[data-action="${target}"]`);
+        if(proxy){proxy.click();return}
+      }
+      scrollId="backup-section";
+    }
+    render();
+    if(scrollId)requestAnimationFrame(()=>{
+      const el=document.getElementById(scrollId);
+      if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600)}
+    });
+  }
+  else if(a==="put-add-manual"){
+    const when=new Date(putManualValue);
+    if(!putManualValue||isNaN(when)){toast("Pick a date and time first");return}
+    if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
+    putTaps.push({id:uid(),at:when.toISOString()});
+    putTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));savePut();
+    expandedPutDays.add(putDay(when.toISOString()));
+    putManualValue=localInputValue();
+    toast("Put added · "+putTime(when.toISOString())+" ✓");render();
+  }
+  else if(a==="put-edit"){
+    const item=putTaps.find(x=>x.id===btn.dataset.id);if(!item)return;
+    putEditingId=item.id;putEditValue=localInputValue(new Date(item.at));render();
+  }
+  else if(a==="put-edit-cancel"){putEditingId=null;putEditValue="";render()}
+  else if(a==="put-edit-save"){
+    const item=putTaps.find(x=>x.id===btn.dataset.id);if(!item)return;
+    const when=new Date(putEditValue);
+    if(!putEditValue||isNaN(when)){toast("Pick a date and time first");return}
+    if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
+    item.at=when.toISOString();
+    putTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));savePut();
+    expandedPutDays.add(putDay(item.at));
+    putEditingId=null;putEditValue="";
+    toast("Put time saved · "+putTime(item.at)+" ✓");render();
+  }
+  else if(a==="put-day-toggle"){
+    const d=btn.dataset.day;
+    expandedPutDays.has(d)?expandedPutDays.delete(d):expandedPutDays.add(d);render();
+  }
   else if(a==="put-tap"){
     putTaps.push({id:uid(),at:new Date().toISOString()});savePut();
     if(navigator.vibrate)navigator.vibrate(35);
@@ -775,7 +973,7 @@ document.addEventListener("click",e=>{
     putTaps.pop();savePut();toast("Undone");render();
   }
   else if(a==="put-delete"){
-    putTaps=putTaps.filter(x=>x.id!==btn.dataset.id);savePut();toast("Deleted");render();
+    putTaps=putTaps.filter(x=>x.id!==btn.dataset.id);if(putEditingId===btn.dataset.id){putEditingId=null;putEditValue=""}savePut();toast("Deleted");render();
   }
   else if(a==="delete-entry"){
     entries=entries.filter(x=>x.id!==btn.dataset.id);saveEntries();toast("Entry deleted");render();
@@ -798,6 +996,17 @@ document.addEventListener("input",e=>{
       const q=getQuick(findQuickItem(name));q.sets[i][field]=numOrBlank(el.value);
     }
   }
+  if(el.dataset.searchInput){
+    searchQuery=el.value;
+    const box=$("#searchResults");if(box)box.innerHTML=searchResultsHtml();
+    const clear=document.querySelector('[data-action="search-clear"]');
+    if(searchQuery&&!clear){
+      const b=document.createElement("button");b.type="button";b.className="search-clear";
+      b.dataset.action="search-clear";b.textContent="Clear";el.parentElement.appendChild(b);
+    }else if(!searchQuery&&clear)clear.remove();
+  }
+  if(el.dataset.putManualInput){putManualValue=el.value}
+  if(el.dataset.putEditInput){putEditValue=el.value}
   if(el.dataset.weightInput){weightInput=el.value}
   if(el.dataset.quickField){
     const q=getQuick(findQuickItem(el.dataset.name));
@@ -855,9 +1064,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v14").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v15").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=14",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=15",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>

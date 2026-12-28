@@ -8,6 +8,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - A, B, C, and Quick log tabs, each day tab showing done count and a checkmark when finished
 - Opens on today's plan on Tue, Thu, or Sat, otherwise on Quick log
 - A, B, and C strength and stretch plans
+- Search above Cardio and recovery: every Quick log activity, A/B/C strength exercise and stretch, Weight, Put, history and backup actions are searchable (with synonyms like walk, jog, physio, upper/lower body); tapping a result opens it ready to log
 - Quick log for cardio (including indoor walk and outdoor walk), hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
 - Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
 - Tap a lift card to edit reps and weight in lb, pre-filled from last time
@@ -19,7 +20,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - Log for past dates with the date arrows
 - Automatic 60-second rest timer with pause, +15 seconds, sound, and vibration
 - Separate Weight tab with current weight, W/M/3M/Y/All graph, daily rate, trend, highest/lowest, and weight history
-- Separate Put tab with one-tap timestamp, today count and times, undo/delete, and daily history counts
+- Separate Put tab with one-tap timestamp, manual add for an earlier date/time, edit any saved time, today count and times, undo/delete, and daily history counts with expandable times
 - Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
 - Installable PWA support when hosted over HTTPS
 
