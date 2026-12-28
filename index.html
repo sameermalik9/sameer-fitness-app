@@ -439,7 +439,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Stronger, fitter, calmer. 30 minutes at a time.</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 2 · Tue · Thu · Sat · Quick log</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -589,8 +589,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v4").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=4",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
