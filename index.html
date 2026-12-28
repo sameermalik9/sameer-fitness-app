@@ -502,12 +502,12 @@ function smoothPath(pts){
 }
 function weightChart(data,range,domainStart,domainEnd){
   if(!data.length)return `<div class="empty">No weight recorded in this range yet.<br>Record one below and the graph starts.</div>`;
-  const W=640,H=320,L=14,R=62,T=34,B=42,iw=W-L-R,ih=H-T-B;
+  const W=640,H=380,L=14,R=62,T=36,B=44,iw=W-L-R,ih=H-T-B;
   const vals=data.map(d=>d.weightLb);
   let minV=Math.min(...vals),maxV=Math.max(...vals);
-  const rawStep=Math.max(1,(maxV-minV)/3);
-  const step=[1,2,5,10,20].find(x=>x>=rawStep)||20;
-  let lo=Math.floor((minV-step*.6)/step)*step,hi=Math.ceil((maxV+step*.6)/step)*step;
+  const rawStep=Math.max(.25,(maxV-minV)/4);
+  const step=[.5,1,2,5,10,20].find(x=>x>=rawStep)||20;
+  let lo=Math.floor((minV-step*.45)/step)*step,hi=Math.ceil((maxV+step*.45)/step)*step;
   if(hi-lo<step*3)hi=lo+step*3;
   const t0=parseDate(domainStart).getTime(),t1=Math.max(parseDate(domainEnd).getTime(),t0+86400000);
   const X=d=>L+((parseDate(d.date).getTime()-t0)/(t1-t0))*iw;
@@ -518,21 +518,24 @@ function weightChart(data,range,domainStart,domainEnd){
   let grid="";
   for(let v=lo;v<=hi+.001;v+=step){const y=Y(v);
     grid+=`<text x="${L+iw+12}" y="${y+4}" font-size="13.5" fill="currentColor" opacity=".65">${v.toFixed(1)}</text>`;}
-  // x ticks like RENPHO
+  // x ticks across the zoomed domain so the line always fills the chart
+  const spanDays=Math.max(1,(t1-t0)/86400000);
   let ticks=[];
-  if(range==="W"){for(let i=0;i<7;i++){const d=addDays(domainStart,i);ticks.push({date:d,label:parseDate(d).toLocaleDateString(undefined,{weekday:"short"})})}}
-  else if(range==="M"){for(let i=0;i<=4;i++){const d=addDays(domainStart,i*7);if(d<=domainEnd)ticks.push({date:d,label:String(parseDate(d).getDate())})}}
-  else if(range==="3M"){const d=parseDate(domainStart);for(let i=0;i<4;i++){const m=new Date(d.getFullYear(),d.getMonth()+i,1);const ds=dateStr(m);if(ds>=domainStart&&ds<=domainEnd)ticks.push({date:ds,label:m.toLocaleDateString(undefined,{month:"short"})})}}
-  else if(range==="Y"){for(let m=0;m<12;m++){ticks.push({date:domainStart.slice(0,4)+"-"+String(m+1).padStart(2,"0")+"-01",label:String(m+1).padStart(2,"0")})}}
-  else{const y0=parseDate(domainStart).getFullYear(),y1=parseDate(domainEnd).getFullYear();
-    if(y1-y0>=1){for(let y=y0;y<=y1;y++)ticks.push({date:y+"-01-01",label:String(y)})}
-    else{for(let m=0;m<12;m++){const ds=y0+"-"+String(m+1).padStart(2,"0")+"-01";if(ds>=domainStart&&ds<=domainEnd)ticks.push({date:ds,label:parseDate(ds).toLocaleDateString(undefined,{month:"short"})})}}}
+  if(spanDays>540){const y0=parseDate(domainStart).getFullYear(),y1=parseDate(domainEnd).getFullYear();
+    for(let y=y0;y<=y1;y++)ticks.push({date:y+"-01-01",label:String(y)})}
+  else if(spanDays>75){const d=parseDate(domainStart);let m=new Date(d.getFullYear(),d.getMonth(),1);
+    while(dateStr(m)<=domainEnd){if(dateStr(m)>=domainStart)ticks.push({date:dateStr(m),label:m.toLocaleDateString(undefined,{month:"short"})});
+      m=new Date(m.getFullYear(),m.getMonth()+1,1)}
+    if(ticks.length<3)ticks=[]}
+  if(!ticks.length){for(let i=0;i<5;i++){const d=new Date(t0+(t1-t0)*i/4);const ds=dateStr(d);
+    ticks.push({date:ds,label:spanDays<=10?d.toLocaleDateString(undefined,{weekday:"short"}):d.toLocaleDateString(undefined,{month:"short",day:"numeric"})})}}
+  ticks=ticks.filter(tk=>tk.date>=domainStart&&tk.date<=domainEnd);
   const xticks=ticks.map(tk=>{const x=L+((parseDate(tk.date).getTime()-t0)/(t1-t0))*iw;
     return `<line x1="${x}" y1="${T}" x2="${x}" y2="${T+ih}" stroke="currentColor" opacity=".13" stroke-dasharray="4 6"/>
             <text x="${x}" y="${H-12}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".65">${tk.label}</text>`}).join("");
   const floor=(185>=lo&&185<=hi)?`<line x1="${L}" y1="${Y(185)}" x2="${L+iw}" y2="${Y(185)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 6"/>
     <text x="${L+2}" y="${Y(185)-8}" font-size="12.5" font-weight="700" fill="#f59e0b">🚩 185 lb floor</text>`:"";
-  const dots=pts.map(pt=>`<circle cx="${pt[0]}" cy="${pt[1]}" r="6" fill="var(--card)" stroke="var(--teal)" stroke-width="3.5"/>`).join("");
+  const dots=pts.map(pt=>`<circle cx="${pt[0]}" cy="${pt[1]}" r="7" fill="var(--card)" stroke="var(--teal)" stroke-width="4"/>`).join("");
   const clampX=x=>Math.min(L+iw-34,Math.max(L+34,x));
   const first=pts[0],last=pts[pts.length-1];
   const labels=`<text x="${clampX(first[0])}" y="${Math.max(16,first[1]-16)}" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--teal)">${first[2].weightLb.toFixed(1)}lb</text>`
@@ -540,7 +543,7 @@ function weightChart(data,range,domainStart,domainEnd){
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight graph">
     ${xticks}${grid}${floor}
     <path d="${area}" fill="var(--teal)" opacity=".10"/>
-    <path d="${line}" fill="none" stroke="var(--teal)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${line}" fill="none" stroke="var(--teal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     ${dots}${labels}
   </svg>`;
 }
@@ -558,7 +561,18 @@ function renderWeight(){
   else{domainStart=all[0]?.date||today();
     periodLabel=all.length?`${parseDate(domainStart).toLocaleDateString(undefined,{month:"short",year:"numeric"})} – ${parseDate(today()).toLocaleDateString(undefined,{month:"short",year:"numeric"})}`:"All time";}
   const raw=all.filter(w=>w.date>=domainStart&&w.date<=today());
-  const data=bucketWeights(raw,weightRange);
+  let data=bucketWeights(raw,weightRange);
+  if(data.length<3&&raw.length>data.length)data=raw.map(w=>({date:w.date,weightLb:w.weightLb}));
+  // Zoom to where the readings actually are, so toggling ranges never shrinks the line into a corner
+  let chartStart=domainStart,chartEnd=domainEnd;
+  if(data.length){
+    const first=data[0].date,last=data[data.length-1].date;
+    const span=Math.max(1,(parseDate(last)-parseDate(first))/86400000);
+    const pad=Math.max(1,Math.round(span*.08));
+    chartStart=addDays(first,-pad);chartEnd=addDays(last,pad);
+    if(chartEnd>today())chartEnd=today();
+    if(chartStart>=chartEnd){chartStart=addDays(first,-2);chartEnd=addDays(last,2)}
+  }
   const cur=latest?latest.weightLb:null;
   const badge=cur===null?"":cur<144?"Below Avg.":cur<=194.8?"Average":cur<=233.6?"Above Avg.":"Over";
   const marker=cur===null?50:Math.min(98,Math.max(2,((cur-110)/(260-110))*100));
@@ -582,7 +596,7 @@ function renderWeight(){
       </div>
       <div class="range-tabs">${["W","M","3M","Y","All"].map(r=>`<button type="button" class="${weightRange===r?"active":""}" data-action="weight-range" data-range="${r}">${r}</button>`).join("")}</div>
       <div class="weight-date" style="text-align:center;font-weight:800;color:var(--text);font-size:16px">${esc(periodLabel)}</div>
-      ${weightChart(data,weightRange,domainStart,domainEnd)}
+      ${weightChart(data,weightRange,chartStart,chartEnd)}
       <div class="weight-stats">
         <div class="weight-stat"><span>${rateInfo[0]}</span><strong>${signed(rate)}</strong></div>
         <div class="weight-stat"><span>Trends</span><strong>${signed(change)}</strong></div>
@@ -615,7 +629,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 8 · A · B · C · Quick log · Weight</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 9 · A · B · C · Quick log · Weight</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -799,9 +813,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v10").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v11").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=10",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=11",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
