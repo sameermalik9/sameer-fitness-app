@@ -193,6 +193,7 @@ const PLANS = {
 };
 const QUICK = [
   {title:"Cardio and recovery",items:[
+    {name:"Apple Watch workout",icon:"⌚",type:"cardio",fields:["minutes","distance"]},
     {name:"Indoor walk",icon:"🚶",type:"cardio",fields:["minutes","distance"]},
     {name:"Outdoor walk",icon:"🌳",type:"cardio",fields:["minutes","distance"]},
     {name:"Treadmill",icon:"🏃",type:"cardio",fields:["minutes"]},
@@ -464,9 +465,10 @@ function renderHistory(){
 function backupHtml(){
   return `<div class="backup">
       <button type="button" data-action="export">⬇ Export backup</button>
-      <button type="button" data-action="import">⬆ Import backup</button>
+      <button type="button" data-action="import">⌚ Import Apple Health sync</button>
     </div>
-    <p class="note">Workouts and weight save on this device and survive closing the app. Export a backup regularly so you never lose your progress, and import it on another device to move everything over.</p>`;
+    <p class="note"><strong>Apple Watch:</strong> start your workout on the watch as usual. When you finish, tell Muse “sync my watch workout” and Muse reads Apple Health, sends you a sync file, and you import it here. The minutes and km land in Quick log and History, and RENPHO weight from Apple Health lands in the Weight tab. Your health data stays on your phone, it is never put on public GitHub.</p>
+    <p class="note">Workouts and weight save on this device and survive closing the app. Export a backup regularly so you never lose your progress.</p>`;
 }
 
 
@@ -613,7 +615,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 7 · A · B · C · Quick log · Weight</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 8 · A · B · C · Quick log · Weight</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -759,7 +761,16 @@ $("#importFile").addEventListener("change",async e=>{
   const file=e.target.files[0];if(!file)return;
   try{
     const data=JSON.parse(await file.text());
-    const list=Array.isArray(data)?data:data.entries;
+    let list=Array.isArray(data)?data:data.entries;
+    if(data.appleHealth){
+      const ah=data.appleHealth;
+      const ahEntries=(ah.workouts||[]).map(w=>({id:w.id||("ah-"+w.date+"-"+w.minutes+"-"+(w.name||"watch")),
+        date:w.date,name:w.name||"Apple Watch workout",type:"cardio",plan:"Quick",icon:"⌚",
+        minutes:Number(w.minutes)||0,distanceKm:Number(w.distanceKm)||0,
+        createdAt:w.createdAt||new Date().toISOString()}));
+      list=[...(Array.isArray(list)?list:[]),...ahEntries];
+      if(Array.isArray(ah.weights))data.weights=[...(data.weights||[]),...ah.weights];
+    }
     if(!Array.isArray(list))throw new Error("bad file");
     const clean=list.filter(x=>x&&x.date&&x.name&&x.type).map(x=>({id:x.id||uid(),createdAt:x.createdAt||new Date().toISOString(),...x}));
     const ids=new Set(entries.map(x=>x.id));
@@ -768,9 +779,15 @@ $("#importFile").addEventListener("change",async e=>{
     let addedWeights=0;
     if(Array.isArray(data.weights)){
       const wids=new Set(weights.map(w=>w.id));
-      const wAdded=data.weights.filter(w=>w&&w.date&&Number(w.weightLb)&&!wids.has(w.id))
-        .map(w=>({id:w.id||uid(),date:w.date,weightLb:Number(w.weightLb),createdAt:w.createdAt||new Date().toISOString()}));
-      weights=[...weights,...wAdded];addedWeights=wAdded.length;saveWeights();
+      const byDate=new Map(weights.map(w=>[w.date,w]));
+      data.weights.filter(w=>w&&w.date&&Number(w.weightLb)).forEach(w=>{
+        if(w.id&&wids.has(w.id))return;
+        const existing=byDate.get(w.date);
+        if(existing){existing.weightLb=Number(w.weightLb)}
+        else{const nw={id:w.id||uid(),date:w.date,weightLb:Number(w.weightLb),createdAt:w.createdAt||new Date().toISOString()};
+          weights.push(nw);byDate.set(w.date,nw);addedWeights++}
+      });
+      saveWeights();
     }
     render();
     toast(`Imported ${added.length} workouts and ${addedWeights} weight entries ✓`);
@@ -782,9 +799,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v9").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v10").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=9",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=10",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>

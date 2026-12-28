@@ -37,3 +37,7 @@ On iPhone, open the live link in Safari, then choose **Share > Add to Home Scree
 ## Download and use offline
 
 Use GitHub's **Code > Download ZIP** button, unzip the folder, and open `index.html` in a browser.
+
+## Apple Health and Apple Watch
+
+Start a workout on Apple Watch as usual. Tell Muse "sync my watch workout"; Muse reads Apple Health and sends a private sync file. Import it with **Import Apple Health sync** in the app. Watch minutes/km go to Quick log and History; RENPHO weight synced through Apple Health goes to the Weight tab. Health data is never committed to this public repository.
