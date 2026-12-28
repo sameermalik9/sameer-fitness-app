@@ -1,4 +1,4 @@
-const CACHE = "hanaa-v1";
+const CACHE = "hanaa-v2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

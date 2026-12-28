@@ -1,6 +1,6 @@
 # Hanaa
 
-Gentle beginner fitness app, kind to your back.
+Gentle beginner fitness app, kind to your back. Version 2, same cream/teal design as Sameer Fitness Version 18.
 
 - Only three categories: **A**, **B**, **Quick log**
 - Search in every category, with a searchable easy + intermediate library and back-caution cues
