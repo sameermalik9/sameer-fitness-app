@@ -23,11 +23,12 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - Separate Weight tab with current weight, W/M/3M/Y/All graph, daily rate, trend, highest/lowest, and weight history
 - Separate Put tab with discreet In one-tap timestamp with optional note on top, and Out one-tap timestamp below it, manual add for an earlier date/time, edit any saved time/note, today counts and times, undo/delete, and daily history counts with expandable times; In and Out are included in export/import backup (older Put backup data imports as Out)
 - Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
-- Installable PWA support when hosted over HTTPS
+- Installable PWA support when hosted over HTTPS: full app shell cached for offline use, offline indicator, persistent-storage request
+- Automatic on-phone backup snapshots (IndexedDB with localStorage fallback) after changes and daily, newest plus one per day up to 14 days, with restore points, pre-import/pre-restore/pre-clear snapshots, share backup file to Files/iCloud, and import
 
 ## Saving
 
-Entries save on the device (browser storage) and survive closing the app. Each entry stores date, exercise name, type (lift, hold, stretch, cardio, tub, therapy, other), the day plan if it came from one, and sets, reps, weight, seconds, minutes, distance, or note depending on type.
+Entries save on the device (browser storage) and survive closing the app. The installed app works fully offline after it has been opened once online. Auto backup snapshots are saved on the phone after changes and daily; restore them from **Offline & backup** in the app. Those snapshots protect against accidental deletes or bad edits, not a lost or wiped phone, so use **Share backup to Files / iCloud** about once a week for an off-phone copy. There is no account or cloud auto-upload. Each entry stores date, exercise name, type (lift, hold, stretch, cardio, tub, therapy, other), the day plan if it came from one, and sets, reps, weight, seconds, minutes, distance, or note depending on type.
 
 GitHub Pages is a free static host with no account backend, so entries do not sync across devices automatically. Use **Export backup** in the app to save a backup file and **Import backup** on another device to move entries over.
 
