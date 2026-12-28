@@ -18,6 +18,7 @@ A polished, mobile-first workout app with Tuesday, Thursday, and Saturday plans 
 - Full history grouped by day, newest first, with delete on every entry
 - Log for past dates with the date arrows
 - Automatic 60-second rest timer with pause, +15 seconds, sound, and vibration
+- Separate Weight tab with current weight, W/M/3M/Y/All graph, daily rate, trend, highest/lowest, and weight history
 - Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
 - Installable PWA support when hosted over HTTPS
 
