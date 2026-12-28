@@ -956,9 +956,9 @@ function renderPlan(plan){
       <div class="bar"><i style="width:${pct}%"></i></div>
       ${c.done===c.total?`<div class="banner">🎉 Day done. Strong work, Sameer.</div>`:""}
     </section>
+    ${renderSearch(plan)}
     <h2 class="section-title">Strength</h2>
     ${p.strength.map(ex=>liftCard(plan,ex)).join("")}
-    ${renderSearch(plan)}
     <h2 class="section-title">Extra in Workout ${p.label}</h2>
     ${extras.length?extras.map(item=>planExtraCard(plan,item)).join(""):`<div class="empty">Doing something extra today? Search above and tap a result, it opens here ready to log in Workout ${p.label}.</div>`}
     <h2 class="section-title">Stretches</h2>
@@ -1265,7 +1265,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 17 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 18 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
