@@ -1,13 +1,13 @@
 # Sameer Fitness
 
-A polished, mobile-first workout app with Tuesday, Thursday, and Saturday plans plus a Quick log.
+A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 
 ## Included
 
 - Date bar with back and forward arrows (Today, Yesterday, or the weekday; never past today)
-- Tue, Thu, Sat, and Quick log tabs, each day tab showing done count and a checkmark when finished
+- A, B, C, and Quick log tabs, each day tab showing done count and a checkmark when finished
 - Opens on today's plan on Tue, Thu, or Sat, otherwise on Quick log
-- Tuesday, Thursday, and Saturday strength and stretch plans
+- A, B, and C strength and stretch plans
 - Quick log for cardio (including indoor walk and outdoor walk), hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
 - Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
 - Tap a lift card to edit reps and weight in lb, pre-filled from last time

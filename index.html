@@ -150,7 +150,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,9);
 
 const PLANS = {
-  Tue:{label:"Tuesday",
+  Tue:{label:"A",
     strength:[
       {name:"Goblet squat",icon:"🏋️",type:"lift",target:"2 sets · 8–12 reps",reps:10},
       {name:"Chest press machine",icon:"💪",type:"lift",target:"2 sets · 8–12 reps",reps:10},
@@ -162,7 +162,7 @@ const PLANS = {
       {name:"Doorway chest stretch",icon:"🚪"},{name:"Child’s pose",icon:"🧘"},
       {name:"Standing hamstring stretch",icon:"🦵"}
     ]},
-  Thu:{label:"Thursday",
+  Thu:{label:"B",
     strength:[
       {name:"Seated cable row",icon:"🚣",type:"lift",target:"2 sets · 10–12 reps",reps:10},
       {name:"Leg press",icon:"🦵",type:"lift",target:"2 sets · 8–12 reps",reps:10},
@@ -176,7 +176,7 @@ const PLANS = {
       {name:"Standing quad stretch",icon:"🦿"},{name:"Butterfly or figure-4 glute stretch",icon:"🦋"},
       {name:"Child’s pose",icon:"🧘"}
     ]},
-  Sat:{label:"Saturday",
+  Sat:{label:"C",
     strength:[
       {name:"Goblet squat to bench",icon:"🏋️",type:"lift",target:"2 sets · 8–12 reps",reps:10},
       {name:"Chest-supported dumbbell row",icon:"🚣",type:"lift",target:"2 sets · 8–12 reps",reps:10},
@@ -605,7 +605,7 @@ function render(){
   const tabs=["Tue","Thu","Sat"].map(plan=>{
     const c=planCounts(plan);
     return `<button type="button" class="tab ${activeTab===plan?"active":""}" data-action="tab" data-tab="${plan}">
-      <strong>${plan}${c.done===c.total?" ✓":""}</strong><span>${c.done}/${c.total}</span></button>`;
+      <strong>${PLANS[plan].label}${c.done===c.total?" ✓":""}</strong><span>${c.done}/${c.total}</span></button>`;
   }).join("")+`<button type="button" class="tab ${activeTab==="Quick"?"active":""}" data-action="tab" data-tab="Quick">
       <strong>Quick log</strong><span>${entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").length} logged</span></button>`
     +`<button type="button" class="tab ${activeTab==="Weight"?"active":""}" data-action="tab" data-tab="Weight">
@@ -613,7 +613,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 6 · Tue · Thu · Sat · Quick log</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 7 · A · B · C · Quick log · Weight</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -782,9 +782,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v8").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v9").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=8",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=9",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
