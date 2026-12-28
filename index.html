@@ -500,52 +500,38 @@ function smoothPath(pts){
   }
   return d;
 }
-function weightChart(data,range,domainStart,domainEnd){
+
+function weightChart(data,range){
   if(!data.length)return `<div class="empty">No weight recorded in this range yet.<br>Record one below and the graph starts.</div>`;
-  const W=640,H=380,L=14,R=62,T=36,B=44,iw=W-L-R,ih=H-T-B;
+  const W=640,H=400,L=14,R=14,T=44,B=52,iw=W-L-R,ih=H-T-B;
   const vals=data.map(d=>d.weightLb);
-  let minV=Math.min(...vals),maxV=Math.max(...vals);
-  const rawStep=Math.max(.25,(maxV-minV)/4);
-  const step=[.5,1,2,5,10,20].find(x=>x>=rawStep)||20;
-  let lo=Math.floor((minV-step*.45)/step)*step,hi=Math.ceil((maxV+step*.45)/step)*step;
-  if(hi-lo<step*3)hi=lo+step*3;
-  const t0=parseDate(domainStart).getTime(),t1=Math.max(parseDate(domainEnd).getTime(),t0+86400000);
-  const X=d=>L+((parseDate(d.date).getTime()-t0)/(t1-t0))*iw;
-  const Y=v=>T+((hi-v)/(hi-lo))*ih;
-  const pts=data.map(d=>[Math.min(L+iw,Math.max(L,X(d))),Y(d.weightLb),d]);
-  const line=smoothPath(pts);
-  const area=line+` L${pts[pts.length-1][0].toFixed(1)} ${T+ih} L${pts[0][0].toFixed(1)} ${T+ih} Z`;
-  let grid="";
-  for(let v=lo;v<=hi+.001;v+=step){const y=Y(v);
-    grid+=`<text x="${L+iw+12}" y="${y+4}" font-size="13.5" fill="currentColor" opacity=".65">${v.toFixed(1)}</text>`;}
-  // x ticks across the zoomed domain so the line always fills the chart
-  const spanDays=Math.max(1,(t1-t0)/86400000);
-  let ticks=[];
-  if(spanDays>540){const y0=parseDate(domainStart).getFullYear(),y1=parseDate(domainEnd).getFullYear();
-    for(let y=y0;y<=y1;y++)ticks.push({date:y+"-01-01",label:String(y)})}
-  else if(spanDays>75){const d=parseDate(domainStart);let m=new Date(d.getFullYear(),d.getMonth(),1);
-    while(dateStr(m)<=domainEnd){if(dateStr(m)>=domainStart)ticks.push({date:dateStr(m),label:m.toLocaleDateString(undefined,{month:"short"})});
-      m=new Date(m.getFullYear(),m.getMonth()+1,1)}
-    if(ticks.length<3)ticks=[]}
-  if(!ticks.length){for(let i=0;i<5;i++){const d=new Date(t0+(t1-t0)*i/4);const ds=dateStr(d);
-    ticks.push({date:ds,label:spanDays<=10?d.toLocaleDateString(undefined,{weekday:"short"}):d.toLocaleDateString(undefined,{month:"short",day:"numeric"})})}}
-  ticks=ticks.filter(tk=>tk.date>=domainStart&&tk.date<=domainEnd);
-  const xticks=ticks.map(tk=>{const x=L+((parseDate(tk.date).getTime()-t0)/(t1-t0))*iw;
-    return `<line x1="${x}" y1="${T}" x2="${x}" y2="${T+ih}" stroke="currentColor" opacity=".13" stroke-dasharray="4 6"/>
-            <text x="${x}" y="${H-12}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".65">${tk.label}</text>`}).join("");
-  const floor=(185>=lo&&185<=hi)?`<line x1="${L}" y1="${Y(185)}" x2="${L+iw}" y2="${Y(185)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 6"/>
-    <text x="${L+2}" y="${Y(185)-8}" font-size="12.5" font-weight="700" fill="#f59e0b">🚩 185 lb floor</text>`:"";
-  const dots=pts.map(pt=>`<circle cx="${pt[0]}" cy="${pt[1]}" r="7" fill="var(--card)" stroke="var(--teal)" stroke-width="4"/>`).join("");
-  const clampX=x=>Math.min(L+iw-34,Math.max(L+34,x));
-  const first=pts[0],last=pts[pts.length-1];
-  const labels=`<text x="${clampX(first[0])}" y="${Math.max(16,first[1]-16)}" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--teal)">${first[2].weightLb.toFixed(1)}lb</text>`
-    +(pts.length>1?`<text x="${clampX(last[0])}" y="${Math.min(T+ih-4,last[1]+28)}" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--teal)">${last[2].weightLb.toFixed(1)}lb</text>`:"");
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight graph">
-    ${xticks}${grid}${floor}
-    <path d="${area}" fill="var(--teal)" opacity=".10"/>
-    <path d="${line}" fill="none" stroke="var(--teal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    ${dots}${labels}
-  </svg>`;
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  // Zoomed baseline: bars start just under the lowest reading so progress is big and clear
+  const span=Math.max(2,maxV-minV);
+  const base=minV-span*.35, top=maxV+span*.18;
+  const Y=v=>T+((top-v)/(top-base))*ih;
+  const n=data.length,slot=iw/n,barW=Math.max(7,Math.min(72,slot*.68));
+  const every=Math.ceil(n/6);
+  const dateLab=d=>range==="All"||range==="Y"
+    ?parseDate(d).toLocaleDateString(undefined,{month:"short",year:"2-digit"})
+    :parseDate(d).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  const bars=data.map((d,i)=>{
+    const x=L+slot*i+(slot-barW)/2,y=Y(d.weightLb),h=T+ih-y;
+    const latest=i===n-1;
+    const showVal=n<=14||i===0||latest||d.weightLb===minV||d.weightLb===maxV;
+    const showDate=i%every===0||latest;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(6,h).toFixed(1)}" rx="${Math.min(10,barW/2)}" fill="${latest?"#f59e0b":"var(--teal)"}" opacity="${latest?1:.88}"/>
+      ${showVal?`<text x="${(x+barW/2).toFixed(1)}" y="${(y-9).toFixed(1)}" text-anchor="middle" font-size="${n>20?12:14.5}" font-weight="800" fill="${latest?"#f59e0b":"var(--teal)"}">${d.weightLb.toFixed(1)}</text>`:""}
+      ${showDate?`<text x="${(x+barW/2).toFixed(1)}" y="${H-18}" text-anchor="middle" font-size="12.5" fill="currentColor" opacity=".65">${dateLab(d.date)}</text>`:""}`;
+  }).join("");
+  const change=data[n-1].weightLb-data[0].weightLb;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight bar graph">
+    <text x="${L}" y="24" font-size="15" font-weight="800" fill="currentColor">${data[0].weightLb.toFixed(1)} lb → ${data[n-1].weightLb.toFixed(1)} lb</text>
+    <text x="${W-R}" y="24" text-anchor="end" font-size="15" font-weight="800" fill="${change<=0?"#22c55e":"#f59e0b"}">${change>0?"+":""}${change.toFixed(1)} lb</text>
+    <line x1="${L}" y1="${T+ih}" x2="${L+iw}" y2="${T+ih}" stroke="currentColor" opacity=".25" stroke-width="2"/>
+    ${bars}
+  </svg>
+  <p class="note" style="text-align:center;margin-top:2px">Each bar is ${range==="W"||range==="M"?"one weigh-in":range==="3M"?"one week average":"one month average"} · orange bar is your latest · bars zoom to your readings so progress stays big on every toggle</p>`;
 }
 function renderWeight(){
   const latest=latestWeight(),all=sortedWeights();
@@ -596,7 +582,7 @@ function renderWeight(){
       </div>
       <div class="range-tabs">${["W","M","3M","Y","All"].map(r=>`<button type="button" class="${weightRange===r?"active":""}" data-action="weight-range" data-range="${r}">${r}</button>`).join("")}</div>
       <div class="weight-date" style="text-align:center;font-weight:800;color:var(--text);font-size:16px">${esc(periodLabel)}</div>
-      ${weightChart(data,weightRange,chartStart,chartEnd)}
+      ${weightChart(data,weightRange)}
       <div class="weight-stats">
         <div class="weight-stat"><span>${rateInfo[0]}</span><strong>${signed(rate)}</strong></div>
         <div class="weight-stat"><span>Trends</span><strong>${signed(change)}</strong></div>
@@ -629,7 +615,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 9 · A · B · C · Quick log · Weight</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 10 · A · B · C · Quick log · Weight</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -813,9 +799,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v11").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v12").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=11",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=12",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
