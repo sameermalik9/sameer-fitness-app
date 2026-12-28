@@ -193,7 +193,6 @@ const PLANS = {
 };
 const QUICK = [
   {title:"Cardio and recovery",items:[
-    {name:"Apple Watch workout",icon:"⌚",type:"cardio",fields:["minutes","distance"]},
     {name:"Indoor walk",icon:"🚶",type:"cardio",fields:["minutes","distance"]},
     {name:"Outdoor walk",icon:"🌳",type:"cardio",fields:["minutes","distance"]},
     {name:"Treadmill",icon:"🏃",type:"cardio",fields:["minutes"]},
@@ -615,7 +614,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 10 · A · B · C · Quick log · Weight</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 11 · A · B · C · Quick log · Weight</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -799,9 +798,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v12").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v13").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=12",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=13",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
