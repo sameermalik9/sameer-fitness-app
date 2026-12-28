@@ -214,6 +214,160 @@ const PLANS = {
       {name:"Supine hamstring stretch",icon:"🦵"},{name:"Cat-cow",icon:"🐈"}
     ]}
 };
+
+/* Other exercise library: searchable in Quick log, tap a result to log it.
+   Defaults follow Sameer's style: 2 sets, about 1 minute rest (timer starts on each set). */
+const L=(name,icon,group,reps,cue,kw)=>({name,icon,type:"lift",reps,target:"2 sets · "+reps+" reps",cue,keywords:group+" "+kw});
+const H=(name,icon,group,seconds,cue,kw)=>({name,icon,type:"hold",seconds,target:"2 sets · "+seconds+" seconds",cue,keywords:group+" hold "+kw});
+const A=(name,icon,group,cue,kw,fields=["minutes","note"])=>({name,icon,type:"activity",fields,cue,keywords:group+" "+kw});
+const OTHER_EXERCISES=[
+ // Chest
+ L("Barbell bench press","🏋️","chest upper body pecs push",8,"Feet planted, shoulder blades back, bar to mid-chest, press up and slightly back.","bench barbell pecs"),
+ L("Dumbbell bench press","💪","chest upper body pecs push",10,"Wrists straight, elbows about 45 degrees, press dumbbells up without clanging.","bench dumbbells pecs"),
+ L("Smith machine bench press","🏋️","chest upper body pecs push machine",10,"Set bench centred, unrack, lower to mid-chest under control.","smith bench pecs"),
+ L("Machine chest fly","🦋","chest upper body pecs machine",12,"Soft elbows, squeeze chest as pads meet, slow stretch back.","pec fly butterfly"),
+ L("Cable chest fly","🦋","chest upper body pecs cable",12,"Slight elbow bend, hug wide, squeeze in front of chest.","cable fly crossover pecs"),
+ L("Pec deck","🦋","chest upper body pecs machine",12,"Back flat on pad, bring elbows together, pause and squeeze.","pec deck fly"),
+ L("Push-ups","🙌","chest upper body pecs bodyweight push",12,"Body in one line, chest to fist height, full lockout.","pushups press ups bodyweight"),
+ L("Incline push-ups","🙌","chest upper body pecs bodyweight push",15,"Hands on bench, body straight, easier push-up for volume.","pushups bench elevated"),
+ L("Decline push-ups","🙌","chest upper body pecs shoulders bodyweight push",10,"Feet elevated, brace core, control the lowering.","pushups feet up"),
+ L("Landmine press","🎯","chest shoulders upper body push",10,"Brace core, press bar up and forward, ribs down.","landmine one arm press"),
+ // Back
+ L("Lat pulldown","🦅","back lats upper body pull machine",10,"Chest up, pull bar to upper chest, elbows down to ribs.","lats pull down cable"),
+ L("Close-grip lat pulldown","🦅","back lats upper body pull cable",10,"Neutral grip, lean back slightly, squeeze lats at bottom.","lats v bar pulldown"),
+ L("Assisted pull-ups","🦅","back lats upper body pull machine bodyweight",8,"Full stretch at bottom, chin over bar, control down.","pullups assisted machine"),
+ L("Pull-ups","🦅","back lats upper body pull bodyweight",6,"Overhand grip, pull chest to bar, no swinging.","pullups chin over bar"),
+ L("Chin-ups","🦅","back lats biceps upper body pull bodyweight",8,"Underhand grip, squeeze biceps and lats at top.","chinups underhand"),
+ L("Barbell row","🚣","back upper body pull",10,"Hinge flat back, row bar to lower ribs, no bouncing.","bent over row barbell"),
+ L("T-bar row","🚣","back upper body pull machine",10,"Chest supported if possible, row to stomach, squeeze shoulder blades.","tbar row"),
+ L("One-arm dumbbell row","🚣","back lats upper body pull dumbbell",10,"Knee on bench, row elbow to hip, flat back.","single arm row dumbbell"),
+ L("Machine row","🚣","back upper body pull machine",10,"Chest on pad, pull elbows back, pause squeeze.","seated row machine"),
+ L("Straight-arm cable pulldown","🦅","back lats upper body cable",12,"Soft elbows, push bar down to thighs using lats.","lat pullover cable"),
+ L("Back extension","🍑","back glutes hamstrings lower body machine",12,"Hinge at hips, squeeze glutes at top, do not overarch.","hyperextension roman chair"),
+ L("Deadlift","🏋️","back glutes hamstrings legs full body hinge",5,"Bar close, brace hard, push floor away, lock hips.","conventional deadlift barbell"),
+ L("Romanian deadlift","🍑","glutes hamstrings back legs hinge dumbbell barbell",10,"Soft knees, hips back, bar slides down thighs, feel hamstrings.","rdl hinge hamstrings"),
+ L("Trap bar deadlift","🏋️","legs glutes back full body hinge",8,"Chest up, push through whole foot, stand tall.","hex bar deadlift"),
+ L("Rack pull","🏋️","back glutes hamstrings hinge barbell",6,"Bar at knee height, brace, drive hips through.","partial deadlift"),
+ L("Good mornings","🍑","glutes hamstrings back hinge barbell",10,"Light weight, hips back, flat back, stop at hamstring stretch.","hinge hamstrings"),
+ // Shoulders and traps
+ L("Overhead press","🏋️","shoulders upper body push barbell",8,"Brace glutes and core, press bar straight overhead.","military press ohp delts"),
+ L("Dumbbell shoulder press","💪","shoulders upper body push dumbbell",10,"Press up without shrugging, control down to ear height.","seated press delts"),
+ L("Machine shoulder press","💪","shoulders upper body push machine",10,"Seat so handles start at ear height, press smooth.","shoulder press machine delts"),
+ L("Lateral raise","🪽","shoulders delts upper body dumbbell",15,"Lead with elbows, raise to shoulder height, slight lean forward.","side raise delts"),
+ L("Cable lateral raise","🪽","shoulders delts upper body cable",15,"Cable behind body, raise out to side, slow lower.","side raise cable delts"),
+ L("Front raise","🪽","shoulders delts upper body dumbbell",12,"Raise to shoulder height, no swinging, ribs down.","front delts raise"),
+ L("Rear delt fly","🦋","shoulders rear delts upper back dumbbell",15,"Hinge over, soft elbows, open arms wide, squeeze rear delts.","reverse fly rear delts"),
+ L("Reverse pec deck","🦋","shoulders rear delts upper back machine",15,"Chest on pad, open arms back, pause squeeze.","rear delt machine reverse fly"),
+ L("Arnold press","💪","shoulders delts upper body dumbbell",10,"Rotate as you press, control the twist down.","arnold dumbbell press"),
+ L("Shrugs","🤷","traps neck shoulders upper back dumbbell barbell",15,"Shrug straight up to ears, pause, no rolling.","trapezius shrug"),
+ L("Cable shrugs","🤷","traps neck shoulders upper back cable",15,"Stand tall, shrug up, slow lower.","trapezius cable shrug"),
+ // Arms and grip
+ L("Barbell curl","💪","arms biceps upper body curl barbell",10,"Elbows pinned, curl without swinging, squeeze top.","bicep curl barbell"),
+ L("Dumbbell curl","💪","arms biceps upper body curl dumbbell",12,"Alternate or together, full stretch at bottom.","bicep curl dumbbells"),
+ L("Hammer curl","🔨","arms biceps forearms upper body curl dumbbell",12,"Neutral grip, elbows still, control down.","hammer biceps forearms"),
+ L("Incline dumbbell curl","💪","arms biceps upper body curl dumbbell bench",10,"Arms hang behind body, big stretch, curl slow.","incline curl biceps stretch"),
+ L("Cable curl","💪","arms biceps upper body curl cable",12,"Constant tension, squeeze top, slow negative.","bicep cable curl"),
+ L("Preacher curl","💪","arms biceps upper body curl machine bench",10,"Upper arms on pad, do not bounce at bottom.","preacher biceps"),
+ L("Concentration curl","💪","arms biceps upper body curl dumbbell",12,"Elbow braced on thigh, squeeze hard at top.","concentration biceps"),
+ L("EZ-bar curl","💪","arms biceps upper body curl barbell",10,"Angled grip easy on wrists, elbows pinned.","ez curl biceps"),
+ L("Triceps pushdown","💪","arms triceps upper body cable push",12,"Elbows pinned to sides, lock out, squeeze triceps.","tricep pushdown cable"),
+ L("Rope triceps pushdown","💪","arms triceps upper body cable push",12,"Spread rope apart at bottom, elbows still.","rope pushdown triceps"),
+ L("Overhead cable triceps extension","💪","arms triceps upper body cable",12,"Elbows narrow, big stretch behind head, extend up.","overhead extension triceps stretch"),
+ L("Skull crushers","💀","arms triceps upper body barbell dumbbell",10,"Lower to forehead/above head, elbows still, extend.","lying triceps extension"),
+ L("Bench dips","🪑","arms triceps chest shoulders bodyweight push",12,"Hands on bench, elbows back, chest up.","tricep dips bench"),
+ L("Close-grip bench press","🏋️","arms triceps chest upper body push barbell",8,"Hands shoulder width, elbows tucked, press up.","close grip triceps bench"),
+ L("Wrist curls","✊","forearms grip arms wrist dumbbell barbell",15,"Forearms supported, curl wrists up slow.","wrist forearm grip"),
+ L("Reverse wrist curls","✊","forearms grip arms wrist dumbbell",15,"Palms down, lift backs of hands, slow.","reverse wrist forearm"),
+ H("Dead hang","🐒","grip forearms shoulders back bodyweight hang",30,"Hang from bar, shoulders active, breathe steady.","hang grip bar"),
+ H("Plate pinch hold","🤏","grip forearms hands pinch",30,"Pinch plates smooth side out, stand tall.","pinch grip plates"),
+ L("Farmer carry","🧳","grip forearms traps full body carry dumbbell kettlebell",40,"Heavy dumbbells, tall posture, walk steady. Log steps as reps or note distance.","farmers walk carry grip"),
+ L("Suitcase carry","🧳","core obliques grip carry dumbbell kettlebell",30,"One side loaded, do not lean, walk tall. Log steps as reps.","single arm carry core"),
+ // Legs and glutes
+ L("Hack squat","🦵","legs quads lower body squat machine",10,"Feet mid-platform, knees track toes, deep controlled reps.","hack squat quads"),
+ L("Smith machine squat","🦵","legs quads glutes lower body squat machine",10,"Feet slightly forward, sit down between heels.","smith squat legs"),
+ L("Leg extension","🦵","legs quads lower body machine knee",12,"Pause and squeeze quads at top, slow lower.","quad extension machine"),
+ L("Lying hamstring curl","🦿","legs hamstrings lower body machine curl",12,"Hips down, curl heels to glutes, slow negative.","hamstring curl lying"),
+ L("Bulgarian split squat","🦵","legs quads glutes lower body dumbbell single leg",8,"Rear foot on bench, torso slight lean, drive front foot.","split squat bulgarian single leg"),
+ L("Walking lunges","🚶","legs quads glutes lower body dumbbell lunge",20,"Long steps, knee tracks toe, push through front foot. Log total steps.","lunges walking dumbbell"),
+ L("Reverse lunges","🦵","legs quads glutes lower body dumbbell lunge",10,"Step back soft, drive front heel to stand.","lunges reverse"),
+ L("Step-ups","🪜","legs quads glutes lower body dumbbell bench",10,"Whole foot on box, drive up without pushing off back foot.","step ups box single leg"),
+ L("Hip thrust","🍑","glutes hips lower body barbell bench",10,"Chin tucked, ribs down, squeeze glutes hard at top.","hip thrust glutes barbell"),
+ L("Machine hip thrust","🍑","glutes hips lower body machine",12,"Drive through heels, pause squeeze at top.","glute machine hip thrust"),
+ L("Cable kickback","🍑","glutes hips lower body cable single leg",12,"Hinge slight, kick heel back, pelvis still.","glute kickback cable"),
+ L("Hip abduction machine","🍑","glutes hips outer thigh lower body machine",15,"Lean slight forward, push knees out, slow return.","abductor outer glutes machine"),
+ L("Hip adduction machine","🦵","inner thigh groin lower body machine",15,"Squeeze knees together, control stretch out.","adductor inner thigh machine"),
+ L("Sumo squat","🦵","legs glutes inner thigh lower body dumbbell squat",12,"Wide stance toes out, knees out, chest tall.","sumo dumbbell squat"),
+ L("Spanish squat","🦵","legs quads knees lower body band squat",12,"Band behind knees, sit back, shins vertical, quad burn.","spanish squat knee quads"),
+ H("Wall sit","🧱","legs quads lower body hold bodyweight",40,"Back flat on wall, knees about 90 degrees, breathe.","wall sit quads hold"),
+ L("Standing calf raise","🦶","calves lower legs ankle machine dumbbell",15,"Full stretch at bottom, pause squeeze at top.","calf raise standing"),
+ L("Seated calf raise","🦶","calves lower legs ankle machine seated",15,"Slow reps, deep stretch, pause top.","calf raise seated soleus"),
+ L("Leg press calf raise","🦶","calves lower legs ankle machine leg press",15,"Balls of feet on platform edge, press through toes.","calf press leg press"),
+ L("Tibialis raise","🦶","shins tibialis ankle lower legs",15,"Heels on floor, lift toes up toward shins.","tib raise shins ankle"),
+ L("Nordic hamstring curl","🦿","hamstrings legs lower body bodyweight eccentric",5,"Lower as slow as possible, catch with hands, push back up.","nordic curl hamstrings"),
+ L("Glute-ham raise","🍑","glutes hamstrings lower body machine bodyweight",8,"Hips extended, lower under control, squeeze hamstrings up.","ghr glute ham"),
+ // Core
+ L("Cable crunch","🧱","core abs stomach cable",12,"Round spine down, elbows to thighs, hips still.","ab crunch cable"),
+ L("Machine crunch","🧱","core abs stomach machine",12,"Curl ribs to pelvis, squeeze abs, slow return.","ab machine crunch"),
+ L("Hanging knee raise","🧱","core abs hip flexors hanging bar",12,"No swinging, knees up, curl pelvis at top.","knee raise abs hanging"),
+ L("Hanging leg raise","🧱","core abs hip flexors hanging bar",10,"Straight legs if able, control down slow.","leg raise abs hanging"),
+ L("Russian twist","🧱","core abs obliques rotation dumbbell",20,"Chest tall, rotate ribs side to side. Log total reps.","russian twist obliques"),
+ L("Bicycle crunch","🚲","core abs obliques bodyweight",20,"Elbow to opposite knee, slow and controlled. Log total reps.","bicycle abs crunch"),
+ L("Reverse crunch","🧱","core abs lower abs bodyweight",12,"Curl hips off floor, slow lower, no swinging.","reverse crunch lower abs"),
+ L("Ab wheel rollout","🎡","core abs shoulders rollout wheel",8,"Brace glutes and abs, roll only as far as back stays flat.","ab wheel rollout core"),
+ L("Mountain climbers","⛰️","core cardio full body bodyweight conditioning",30,"Plank position, drive knees fast, hips level. Log total reps.","mountain climbers cardio core"),
+ L("Bird dog","🐦","core back glutes stability bodyweight",10,"Opposite arm and leg, hips level, pause each rep.","bird dog core back"),
+ H("Superman hold","🦸","back glutes core hold bodyweight",30,"Lift chest and thighs slightly, squeeze glutes.","superman back hold"),
+ H("Copenhagen plank","🧱","core obliques inner thigh adductors plank hold",20,"Top leg on bench, body straight, each side.","copenhagen plank adductors"),
+ H("Hollow hold","🧱","core abs hold bodyweight gymnastics",30,"Lower back pressed down, arms and legs long.","hollow body hold abs"),
+ L("Cable woodchopper","🪓","core obliques rotation cable",10,"Rotate ribs and hips together, arms long.","woodchopper rotation obliques"),
+ // Cardio and conditioning
+ A("Stationary bike","🚲","cardio bike cycling conditioning","Steady pace you can breathe through, or intervals.","bike cycling spin cardio",["minutes","distance","note"]),
+ A("Recumbent bike","🚲","cardio bike cycling recovery","Easy on knees and back, steady rhythm.","recumbent bike cardio",["minutes","distance","note"]),
+ A("Assault bike","🚲","cardio bike conditioning intervals full body","Short hard intervals, full rest between.","air bike assault intervals",["minutes","note"]),
+ A("Rowing machine","🚣","cardio rowing full body conditioning machine","Legs, hips, then arms. Smooth strokes, tall posture.","rower erg rowing cardio",["minutes","distance","note"]),
+ A("Stair climber","🪜","cardio stairs legs conditioning machine","Tall posture, light hands, steady steps.","stairmaster stairs cardio",["minutes","note"]),
+ A("Incline treadmill walk","🚶","cardio walking treadmill incline fat loss","Incline up, brisk walk, do not hold rails hard.","incline walk treadmill cardio",["minutes","distance","note"]),
+ A("Swimming","🏊","cardio swim pool full body recovery","Relaxed laps, breathe rhythm, easy on joints.","swim pool laps cardio",["minutes","distance","note"]),
+ A("Cycling outdoors","🚲","cardio bike cycling outdoors","Steady ride, enjoy fresh air.","bike ride cycling outdoor",["minutes","distance","note"]),
+ A("Jump rope","🪢","cardio skipping conditioning calves agility","Light on feet, small jumps, wrists turn rope.","skipping rope jump cardio",["minutes","note"]),
+ A("Battle ropes","🌊","cardio conditioning arms shoulders full body ropes","Athletic stance, fast waves, brace core.","battle ropes conditioning",["minutes","note"]),
+ A("Sled push","🛷","legs conditioning full body sled strength","Drive through whole foot, body angled, powerful steps.","sled push prowler legs",["minutes","distance","note"]),
+ A("Sled pull","🛷","legs back conditioning sled strength","Walk backward tall, constant tension.","sled pull drag",["minutes","distance","note"]),
+ L("Kettlebell swings","🔔","glutes hamstrings hinge conditioning kettlebell power",15,"Hinge and snap hips, bell floats to chest height, lats tight.","kettlebell swing hinge power"),
+ A("Burpees","🔥","cardio conditioning full body bodyweight","Chest to floor if able, jump tall, pace yourself.","burpees conditioning hiit",["minutes","note"]),
+ A("Shadow boxing","🥊","cardio boxing conditioning shoulders agility","Light feet, hands up, punch and move.","boxing shadow cardio",["minutes","note"]),
+ A("Punching bag","🥊","cardio boxing conditioning power stress relief","Wrap hands, rotate hips into punches, move around bag.","heavy bag boxing",["minutes","note"]),
+ A("Cricket practice","🏏","sport cricket batting bowling fielding conditioning","Batting, bowling or fielding practice.","cricket batting bowling nets sport",["minutes","note"]),
+ A("Weighted vest walk","🎒","cardio walking rucking conditioning legs","Vest snug, tall posture, steady pace.","rucking weighted walk vest",["minutes","distance","note"]),
+ // Mobility, recovery and stress
+ A("Yoga","🧘","mobility flexibility recovery stress breathing","Slow flow, breathe deep, no forcing stretches.","yoga stretch mobility recovery"),
+ A("Full-body stretching","🤸","mobility flexibility stretch recovery","Cover hips, hamstrings, chest, back and calves.","stretching flexibility mobility"),
+ A("Foam rolling","🌀","recovery mobility foam roller muscle","Slow rolls, pause on tight spots, breathe.","foam roller recovery myofascial"),
+ A("Neck stretches","🦒","neck mobility stretch recovery tmj","Gentle tilts and turns, no forcing.","neck stretch mobility"),
+ A("Shoulder mobility","🙆","shoulders mobility stretch recovery","Band pass-throughs and wall slides, pain-free range.","shoulder mobility stretch"),
+ A("Thoracic opener","🙆","upper back thoracic mobility stretch posture","Open chest and rotate upper back, breathe out.","thoracic spine mobility upper back"),
+ A("Hip mobility flow","🦋","hips mobility stretch glutes recovery","90/90s, deep squat and hip openers, slow.","hip mobility flow stretch"),
+ A("Ankle mobility","🦶","ankle mobility calf stretch squat","Knee to wall drills, heel down.","ankle mobility dorsiflexion"),
+ L("90/90 hip rotations","🦋","hips mobility glutes rotation stretch",10,"Sit tall, rotate both knees side to side slow.","90 90 hips mobility"),
+ A("Couch stretch","🛋️","hip flexors quads mobility stretch","Tuck pelvis, squeeze glute, tall torso.","couch stretch hip flexor quad"),
+ A("Pigeon stretch","🐦","glutes hips mobility stretch","Square hips, fold only as far as comfortable.","pigeon glute hip stretch"),
+ A("Calf stretch","🦶","calves ankle mobility stretch","Heel down, straight and bent knee versions.","calf stretch ankle"),
+ A("Wrist mobility","✋","wrist mobility stretch forearms","Gentle circles and palm stretches, pain-free.","wrist mobility stretch"),
+ A("Breathing exercise","🌬️","breathing stress anxiety recovery calm","Slow nasal breathing, longer exhales.","breathwork breathing calm stress"),
+ A("Box breathing","🌬️","breathing stress anxiety recovery calm","In 4, hold 4, out 4, hold 4.","box breathing calm anxiety"),
+ A("Sauna","🧖","recovery heat sauna relax stress","Hydrate before and after, exit if dizzy.","sauna heat recovery"),
+ A("Cold shower","🚿","recovery cold shower alertness stress","Start warm, finish cold, breathe steady.","cold shower recovery"),
+ A("Massage gun","🔫","recovery massage muscle relax","Light pressure, avoid bone and neck front.","massage gun recovery percussive"),
+ // Functional and band work
+ L("Turkish get-up","🏋️","full body shoulder core kettlebell stability",5,"Light weight, move slow step by step, eyes on bell.","turkish get up kettlebell"),
+ L("Kettlebell deadlift","🔔","glutes hamstrings hinge kettlebell legs",12,"Bell between heels, hinge and stand tall squeezing glutes.","kettlebell deadlift hinge"),
+ L("Medicine ball slam","🏐","full body power core conditioning ball",10,"Reach tall, slam hard using lats and abs, catch soft.","med ball slam power"),
+ L("Medicine ball chest pass","🏐","chest power push ball conditioning",10,"Explosive pass to wall, athletic stance.","med ball chest pass power"),
+ L("Resistance band pull-apart","🎗️","shoulders rear delts upper back band posture",15,"Arms straight, pull band to chest, squeeze shoulder blades.","band pull apart rear delts posture"),
+ L("Band external rotation","🎗️","shoulders rotator cuff band mobility strength",12,"Elbow pinned to side, rotate forearm out slow.","rotator cuff band external rotation"),
+ L("Kettlebell goblet carry","🔔","core grip carry kettlebell full body",30,"Hold bell at chest, ribs down, walk tall. Log steps as reps.","goblet carry kettlebell core"),
+];
+
 const QUICK = [
   {title:"Cardio and recovery",items:[
     {name:"Indoor walk",icon:"🚶",type:"cardio",fields:["minutes","distance"]},
@@ -235,8 +389,9 @@ const QUICK = [
     {name:"TMJ",icon:"🦷",type:"therapy",fields:["minutes","note"]},
     {name:"Chiro",icon:"🦴",type:"therapy",fields:["minutes","note"]}
   ]},
-  {title:"Anything else",items:[
-    {name:"Other activity",icon:"✨",type:"other",fields:["otherName","minutes","distance"]}
+  {title:"Other",items:[
+    {name:"Other activity",icon:"✨",type:"other",fields:["otherName","minutes","distance"]},
+    ...OTHER_EXERCISES
   ]}
 ];
 const ICONS = {};
@@ -270,6 +425,8 @@ if(!drafts||typeof drafts!=="object"||Array.isArray(drafts)) drafts={};
 const expanded=new Set();
 const quickState={};
 let searchQuery="";
+let showAllOther=false;
+const revealedOther=new Set();
 let putManualValue="",putEditingId=null,putEditValue="";
 const expandedPutDays=new Set();
 
@@ -413,7 +570,7 @@ function entrySummary(e){
 function quickLogged(name){return entries.filter(e=>e.date===selectedDate&&e.plan==="Quick"&&e.name===name)}
 function getQuick(item){
   if(!quickState[item.name]){
-    quickState[item.name]={minutes:"",distance:"",note:"",otherName:"",sets:item.type==="lift"?freshSets(item):[]};
+    quickState[item.name]={minutes:"",distance:"",note:"",otherName:"",sets:(item.type==="lift"||item.type==="hold")?freshSets(item):[]};
   }
   return quickState[item.name];
 }
@@ -467,8 +624,8 @@ function loggedList(item){
 function quickCard(item){
   const q=getQuick(item), key="Quick|"+item.name;
   let body="";
-  if(item.type==="lift"){
-    body=`${setButtons("Quick",item,q.sets,"quick")}${setEditor("Quick",item,q.sets,"quick")}
+  if(item.type==="lift"||item.type==="hold"){
+    body=`${item.cue?`<p class="note" style="text-align:left;margin-left:0">${esc(item.cue)}</p>`:""}${setButtons("Quick",item,q.sets,"quick")}${setEditor("Quick",item,q.sets,"quick")}
       <button type="button" class="log-btn" data-action="log-quick-lift" data-name="${esc(item.name)}" ${q.sets.some(s=>s.done)?"":"disabled"}>Log ${esc(item.name)}</button>`;
   }else{
     const fields=item.fields.map(f=>{
@@ -478,14 +635,14 @@ function quickCard(item){
       if(f==="note")return`<label class="field">Note (optional)<input type="text" value="${esc(q.note)}" placeholder="How did it feel?" data-quick-field="note" data-name="${esc(item.name)}"></label>`;
       return"";
     }).join("");
-    body=`<div class="form-grid ${item.fields.length===1?"one":""}">${fields}</div>
+    body=`${item.cue?`<p class="note" style="text-align:left;margin-left:0">${esc(item.cue)}</p>`:""}<div class="form-grid ${item.fields.length===1?"one":""}">${fields}</div>
       <button type="button" class="log-btn" data-action="log-quick" data-name="${esc(item.name)}">Log ${esc(item.name)}</button>`;
   }
   const loggedName=item.type==="other"?null:item.name;
   return `<article id="card-Quick-${slug(item.name)}" class="card ${expanded.has(key)?"open":""}">
     <button type="button" class="card-head" data-action="expand" data-key="${esc(key)}" aria-expanded="${expanded.has(key)}">
       <span class="tile">${item.icon}</span>
-      <span class="card-title"><strong>${esc(item.name)}</strong><span>${item.type==="lift"?"2 sets · reps and weight in lb":item.type==="therapy"?"Optional minutes and a note":"Tap to log"}</span></span>
+      <span class="card-title"><strong>${esc(item.name)}</strong><span>${esc(item.target||(item.type==="lift"?"2 sets · reps and weight in lb":item.type==="therapy"?"Optional minutes and a note":"Tap to log"))}</span></span>
       <span class="chev">⌄</span>
     </button>
     <div class="editor" style="${expanded.has(key)?"display:block":""}">${body}</div>
@@ -546,7 +703,7 @@ function searchIndex(){
   const out=[];
   QUICK.forEach(g=>g.items.forEach(item=>out.push({
     name:item.name,icon:item.icon,where:"Quick log · "+g.title,kind:"quick",target:item.name,
-    keywords:[g.title,item.type,SEARCH_SYNONYMS[item.name]||""].join(" ")
+    keywords:[g.title,item.type,item.keywords||"",item.cue||"",item.target||"",SEARCH_SYNONYMS[item.name]||""].join(" ")
   })));
   Object.entries(PLANS).forEach(([plan,p])=>{
     p.strength.forEach(ex=>out.push({
@@ -575,7 +732,7 @@ function searchIndex(){
 }
 function searchResultsHtml(){
   const q=searchQuery.trim().toLowerCase();
-  if(!q)return `<p class="note" style="text-align:left;margin-left:2px">Search any activity, exercise, stretch, workout, Weight or Put. Tap a result to open it ready to log.</p>`;
+  if(!q)return `<p class="note" style="text-align:left;margin-left:2px">Search any activity or exercise (try chest, lats, glutes, curl, cardio, mobility), stretch, workout, Weight or Put. Tap a result to open it ready to log.</p>`;
   const tokens=q.split(/\s+/).filter(Boolean);
   const scored=searchIndex().map(item=>{
     const name=item.name.toLowerCase(),hay=(item.name+" "+item.where+" "+item.keywords).toLowerCase();
@@ -584,7 +741,7 @@ function searchResultsHtml(){
     if(name===q)score+=100;else if(name.startsWith(q))score+=60;else if(name.includes(q))score+=40;
     tokens.forEach(t=>{if(name.includes(t))score+=10});
     return{item,score};
-  }).filter(Boolean).sort((a,b)=>b.score-a.score||a.item.name.localeCompare(b.item.name)).slice(0,30);
+  }).filter(Boolean).sort((a,b)=>b.score-a.score||a.item.name.localeCompare(b.item.name)).slice(0,40);
   if(!scored.length)return `<div class="empty">No match for “${esc(searchQuery.trim())}”.<br>Try “walk”, “squat”, “chest”, “stretch” or “weight”, or log it under Other activity below.</div>`;
   return `<p class="note" style="text-align:left;margin-left:2px">${scored.length} result${scored.length===1?"":"s"} · tap to open</p>`+
     scored.map(({item})=>`<button type="button" class="search-result" data-action="search-go" data-kind="${item.kind}" data-target="${esc(item.target)}">
@@ -602,7 +759,18 @@ function renderSearch(){
 }
 
 function renderQuick(){
-  return renderSearch()+QUICK.map(g=>`<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`).join("");
+  return renderSearch()+QUICK.map(g=>{
+    if(g.title!=="Other")return `<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`;
+    const loggedToday=new Set(entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").map(e=>e.name));
+    const visible=g.items.filter(item=>showAllOther||item.name==="Other activity"||revealedOther.has(item.name)||loggedToday.has(item.name));
+    return `<h2 class="section-title">Other</h2>
+      <p class="note" style="text-align:left;margin-left:2px">${OTHER_EXERCISES.length} extra exercises and activities live here. Search above (chest, back, arms, legs, glutes, core, cardio, mobility) and tap a result to log it fast in the gym.</p>
+      ${visible.map(quickCard).join("")}
+      <button type="button" class="search-result" data-action="toggle-other">
+        <span class="tile">✨</span>
+        <span class="hist-main"><strong>${showAllOther?"Hide other exercises":"Show all "+OTHER_EXERCISES.length+" other exercises"}</strong><span>Other category · searchable</span></span>
+        <span class="chev">${showAllOther?"⌃":"⌄"}</span></button>`;
+  }).join("");
 }
 function renderSummary(){
   const start=addDays(selectedDate,-6);
@@ -788,7 +956,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 13 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 14 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -868,7 +1036,8 @@ document.addEventListener("click",e=>{
   else if(a==="log-quick-lift"){
     const item=findQuickItem(btn.dataset.name),q=getQuick(item);
     if(!q.sets.some(s=>s.done)){toast("Tap at least one set first");return}
-    entries.push({id:uid(),date:selectedDate,name:item.name,type:"lift",plan:"Quick",
+    revealedOther.add(item.name);
+    entries.push({id:uid(),date:selectedDate,name:item.name,type:item.type,plan:"Quick",
       sets:JSON.parse(JSON.stringify(q.sets)),createdAt:new Date().toISOString()});
     saveEntries();
     q.sets=q.sets.map(s=>({...s,done:false}));
@@ -885,7 +1054,7 @@ document.addEventListener("click",e=>{
       name:item.type==="other"?q.otherName.trim():item.name,
       type:item.type,plan:"Quick",
       minutes:minutes||null,distanceKm:distance||null,
-      note:item.type==="therapy"?(q.note.trim()||null):null,
+      note:q.note&&q.note.trim()?(q.note.trim()):null,
       createdAt:new Date().toISOString()});
     saveEntries();
     q.minutes="";q.distance="";q.note="";if(item.type==="other")q.otherName="";
@@ -903,12 +1072,13 @@ document.addEventListener("click",e=>{
   else if(a==="delete-weight"){
     weights=weights.filter(w=>w.id!==btn.dataset.id);saveWeights();toast("Weight entry deleted");render();
   }
+  else if(a==="toggle-other"){showAllOther=!showAllOther;render()}
   else if(a==="search-clear"){searchQuery="";render();const i=$("#searchInput");if(i)i.focus()}
   else if(a==="search-go"){
     const kind=btn.dataset.kind,target=btn.dataset.target;
     let scrollId=null;
     if(kind==="quick"){
-      activeTab="Quick";expanded.add("Quick|"+target);scrollId="card-Quick-"+slug(target);
+      activeTab="Quick";expanded.add("Quick|"+target);revealedOther.add(target);scrollId="card-Quick-"+slug(target);
     }else if(kind==="plan"){
       const[plan,name]=target.split("|");activeTab=plan;expanded.add(target);scrollId="card-"+plan+"-"+slug(name);
     }else if(kind==="tab"){
@@ -1064,9 +1234,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v15").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v16").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=15",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=16",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>

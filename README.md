@@ -10,6 +10,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - A, B, and C strength and stretch plans
 - Search above Cardio and recovery: every Quick log activity, A/B/C strength exercise and stretch, Weight, Put, history and backup actions are searchable (with synonyms like walk, jog, physio, upper/lower body); tapping a result opens it ready to log
 - Quick log for cardio (including indoor walk and outdoor walk), hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
+- Other category library of extra exercises/activities (chest, back, shoulders, arms, grip, legs, glutes, calves, core, cardio/conditioning, mobility/recovery, functional/band work) with form cues and search synonyms; collapsed by default, search and tap to open ready to log, or Show all
 - Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
 - Tap a lift card to edit reps and weight in lb, pre-filled from last time
 - Planks use seconds, stretches use a single Done button

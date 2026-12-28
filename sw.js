@@ -1,4 +1,4 @@
-const CACHE = "sameer-fitness-v15";
+const CACHE = "sameer-fitness-v16";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
