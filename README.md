@@ -1,27 +1,38 @@
 # Sameer Fitness
 
-A polished, mobile-first 30-minute gym workout app with completely separate Upper Body and Lower Body sections.
+A polished, mobile-first workout app with Tuesday, Thursday, and Saturday plans plus a Quick log.
 
 ## Included
 
-- Upper A and Upper B
-- Lower A and Lower B
-- 5 exercises per workout
-- 2 sets per exercise
-- Machine-focused exercise selection
-- Form cues and exercise swaps
-- Weight and rep logging saved on the device
+- Date bar with back and forward arrows (Today, Yesterday, or the weekday; never past today)
+- Tue, Thu, Sat, and Quick log tabs, each day tab showing done count and a checkmark when finished
+- Opens on today's plan on Tue, Thu, or Sat, otherwise on Quick log
+- Tuesday, Thursday, and Saturday strength and stretch plans
+- Quick log for cardio, hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
+- Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
+- Tap a lift card to edit reps and weight in lb, pre-filled from last time
+- Planks use seconds, stretches use a single Done button
+- Progress bar, "X of Y done", and a Day done banner
+- Distance in kilometres, weight in pounds
+- Last 7 days summary: active days, total minutes, total km
+- Full history grouped by day, newest first, with delete on every entry
+- Log for past dates with the date arrows
 - Automatic 60-second rest timer with pause, +15 seconds, sound, and vibration
-- Progress ring and set check-off
-- Finish-workout summary
-- Workout history with weekly totals
-- Coach guide for rotation, progression, recovery, and stress
+- Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
 - Installable PWA support when hosted over HTTPS
 
-## Download and use
+## Saving
+
+Entries save on the device (browser storage) and survive closing the app. Each entry stores date, exercise name, type (lift, hold, stretch, cardio, tub, therapy, other), the day plan if it came from one, and sets, reps, weight, seconds, minutes, distance, or note depending on type.
+
+GitHub Pages is a free static host with no account backend, so entries do not sync across devices automatically. Use **Export backup** in the app to save a backup file and **Import backup** on another device to move entries over.
+
+## Open the app
+
+Live app: https://sameermalik9.github.io/sameer-fitness-app/
+
+On iPhone, open the live link in Safari, then choose **Share > Add to Home Screen** to install it like a normal app.
+
+## Download and use offline
 
 Use GitHub's **Code > Download ZIP** button, unzip the folder, and open `index.html` in a browser.
-
-## Install on a phone
-
-Host this folder with GitHub Pages or another HTTPS static host. Open the live link on the phone, then choose **Add to Home Screen**. The app will open like a normal phone app and cache its files for offline use.
