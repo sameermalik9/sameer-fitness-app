@@ -136,6 +136,11 @@ label.field input:focus{border-color:var(--teal2)}
 .put-btn:active{transform:scale(.97)}
 .put-undo{border:1px solid var(--line);background:var(--card2);color:var(--teal);border-radius:14px;padding:11px 18px;font-weight:900;margin-top:10px}
 .put-undo:disabled{opacity:.4;cursor:default}
+.in-btn{display:block;width:min(260px,78vw);aspect-ratio:1;margin:22px auto 8px;border:0;border-radius:50%;background:linear-gradient(145deg,#b45309,#f59e0b);color:#fff;font-size:34px;font-weight:900;box-shadow:0 18px 42px rgba(180,83,9,.30);touch-action:manipulation}
+.in-btn:active{transform:scale(.97)}
+.in-count{font-size:64px;line-height:1;font-weight:900;letter-spacing:-.04em;color:#b45309}
+textarea.note-input{display:block;width:100%;margin-top:5px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 11px;font-size:16px;outline:none;font-family:inherit;resize:vertical;min-height:48px}
+textarea.note-input:focus{border-color:var(--teal2)}
 .search-box{display:flex;gap:8px;align-items:center;background:var(--card);border:2px solid var(--teal2);border-radius:18px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
 .search-box span{font-size:20px}
 .search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;padding:9px 2px}
@@ -398,7 +403,7 @@ const ICONS = {};
 Object.values(PLANS).forEach(p=>[...p.strength,...p.stretches].forEach(x=>ICONS[x.name]=x.icon));
 QUICK.forEach(g=>g.items.forEach(x=>ICONS[x.name]=x.icon));
 
-const ENTRIES_KEY="sameerFitnessEntriesV2", DRAFTS_KEY="sameerFitnessDraftsV2", THEME_KEY="sameerFitnessTheme", WEIGHTS_KEY="sameerFitnessWeightsV1", PUT_KEY="sameerFitnessPutV1";
+const ENTRIES_KEY="sameerFitnessEntriesV2", DRAFTS_KEY="sameerFitnessDraftsV2", THEME_KEY="sameerFitnessTheme", WEIGHTS_KEY="sameerFitnessWeightsV1", PUT_KEY="sameerFitnessPutV1", IN_KEY="sameerFitnessInV1";
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 let entries=loadJSON(ENTRIES_KEY,[]);
 if(!Array.isArray(entries)) entries=[];
@@ -419,6 +424,9 @@ if(weights.some(w=>w.id==="seed-2026-12-25")&&!weights.some(w=>w.date==="2026-11
 let putTaps=loadJSON(PUT_KEY,[]);
 if(!Array.isArray(putTaps)) putTaps=[];
 putTaps=putTaps.filter(x=>x&&x.id&&x.at&&!isNaN(Date.parse(x.at))).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+let inTaps=loadJSON(IN_KEY,[]);
+if(!Array.isArray(inTaps)) inTaps=[];
+inTaps=inTaps.filter(x=>x&&x.id&&x.at&&!isNaN(Date.parse(x.at))).map(x=>({id:x.id,at:x.at,note:typeof x.note==="string"?x.note:""})).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
 let weightRange="W", weightInput="";
 let drafts=loadJSON(DRAFTS_KEY,{});
 if(!drafts||typeof drafts!=="object"||Array.isArray(drafts)) drafts={};
@@ -429,6 +437,10 @@ let showAllOther=false;
 const revealedOther=new Set();
 let putManualValue="",putEditingId=null,putEditValue="";
 const expandedPutDays=new Set();
+let inNote="",inManualValue="",inManualNote="",inEditingId=null,inEditValue="",inEditNote="";
+const expandedInDays=new Set();
+const planExtras={Tue:new Set(),Thu:new Set(),Sat:new Set()};
+const extraState={};
 
 function dateStr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function parseDate(s){const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)}
@@ -450,6 +462,8 @@ function savePut(){localStorage.setItem(PUT_KEY,JSON.stringify(putTaps))}
 function putDay(at){return dateStr(new Date(at))}
 function putToday(){const t=today();return putTaps.filter(x=>putDay(x.at)===t)}
 function putTime(at){return new Date(at).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}
+function saveIn(){localStorage.setItem(IN_KEY,JSON.stringify(inTaps))}
+function inToday(){const t=today();return inTaps.filter(x=>putDay(x.at)===t)}
 function localInputValue(date=new Date()){
   const pad=n=>String(n).padStart(2,"0");
   return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes());
@@ -467,6 +481,55 @@ function putItemHtml(x,label){
     <div class="hist-main"><strong>${esc(putTime(x.at))}</strong><span>${esc(label)}</span></div>
     <button type="button" class="remove" style="color:var(--teal)" data-action="put-edit" data-id="${x.id}">Edit</button>
     <button type="button" class="remove" data-action="put-delete" data-id="${x.id}">Delete</button></div>`;
+}
+function inItemHtml(x,label){
+  if(inEditingId===x.id){
+    return `<div class="card"><div class="hist-main"><strong>Edit In</strong><span>${esc(fullDate(putDay(x.at)))} · ${esc(putTime(x.at))}</span></div>
+      <div class="put-edit"><label class="field">Date and time
+        <input type="datetime-local" value="${esc(inEditValue||localInputValue(new Date(x.at)))}" max="${esc(localInputValue())}" data-in-edit-input="1"></label>
+        <label class="field">Note (optional)<textarea class="note-input" rows="2" placeholder="Note" data-in-edit-note="1">${esc(inEditNote)}</textarea></label>
+        <div class="put-edit-row"><button type="button" data-action="in-edit-cancel">Cancel</button>
+        <button type="button" class="primary" data-action="in-edit-save" data-id="${x.id}">Save</button></div>
+      </div></div>`;
+  }
+  return `<div class="hist-item"><span class="tile">•</span>
+    <div class="hist-main"><strong>${esc(putTime(x.at))}</strong><span>${esc(label)}${x.note?" · "+esc(x.note):""}</span></div>
+    <button type="button" class="remove" style="color:var(--teal)" data-action="in-edit" data-id="${x.id}">Edit</button>
+    <button type="button" class="remove" data-action="in-delete" data-id="${x.id}">Delete</button></div>`;
+}
+function renderIn(){
+  const list=inToday(), groups={};
+  inTaps.forEach(x=>{const d=putDay(x.at);(groups[d]??=[]).push(x)});
+  const days=Object.keys(groups).sort().reverse();
+  if(!inManualValue)inManualValue=localInputValue();
+  return `<section class="card put-card">
+      <div class="section-title" style="margin:0 0 12px">In</div>
+      <div class="in-count">${list.length}</div>
+      <div class="put-label">Today</div>
+      <div class="put-manual" style="border-top:0;margin-top:14px;padding-top:0">
+        <label class="field">Note (optional)<textarea class="note-input" rows="2" placeholder="Note" data-in-note="1">${esc(inNote)}</textarea></label>
+      </div>
+      <button type="button" class="in-btn" data-action="in-tap" aria-label="In">In</button>
+      <button type="button" class="put-undo" data-action="in-undo" ${inTaps.length?"":"disabled"}>Undo last</button>
+      <div class="put-manual">
+        <label class="field">Add an In time
+          <input type="datetime-local" value="${esc(inManualValue)}" max="${esc(localInputValue())}" data-in-manual-input="1">
+        </label>
+        <label class="field" style="margin-top:10px">Note (optional)<textarea class="note-input" rows="2" placeholder="Note" data-in-manual-note="1">${esc(inManualNote)}</textarea></label>
+        <button type="button" class="log-btn" data-action="in-add-manual">Add In</button>
+        <p class="note" style="text-align:left;margin-left:0">Use this for an earlier time today, or any past day. Saved on this phone only.</p>
+      </div>
+    </section>
+    <h2 class="section-title">In · Today</h2>
+    ${list.length?[...list].reverse().map((x,i)=>inItemHtml(x,(list.length-i)+" of "+list.length)).join(""):`<div class="empty">Nothing yet today.</div>`}
+    <h2 class="section-title">In · History</h2>
+    ${days.length?days.map(d=>{
+      const dayList=groups[d],open=expandedInDays.has(d);
+      return `<div class="hist-item"><span class="tile">•</span>
+        <div class="hist-main"><strong>${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
+        <button type="button" class="remove" style="color:var(--teal)" data-action="in-day-toggle" data-day="${d}">${open?"Hide":"Times"}</button></div>
+        ${open?[...dayList].reverse().map((x,i)=>inItemHtml(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
+    }).join(""):`<div class="empty">No history yet.</div>`}`;
 }
 function renderPut(){
   const list=putToday(), groups={};
@@ -487,16 +550,16 @@ function renderPut(){
         <p class="note" style="text-align:left;margin-left:0">Use this for an earlier time today, or any past day. Saved on this phone only.</p>
       </div>
     </section>
-    <h2 class="section-title">Today</h2>
+    <h2 class="section-title">Put · Today</h2>
     ${list.length?[...list].reverse().map((x,i)=>putItemHtml(x,(list.length-i)+" of "+list.length)).join(""):`<div class="empty">Nothing yet today.</div>`}
-    <h2 class="section-title">History</h2>
+    <h2 class="section-title">Put · History</h2>
     ${days.length?days.map(d=>{
       const dayList=groups[d],open=expandedPutDays.has(d);
       return `<div class="hist-item"><span class="tile">•</span>
         <div class="hist-main"><strong>${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
         <button type="button" class="remove" style="color:var(--teal)" data-action="put-day-toggle" data-day="${d}">${open?"Hide":"Times"}</button></div>
         ${open?[...dayList].reverse().map((x,i)=>putItemHtml(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
-    }).join(""):`<div class="empty">No history yet.</div>`}`;
+    }).join(""):`<div class="empty">No history yet.</div>`}`+renderIn();
 }
 function sortedWeights(){return [...weights].sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt))}
 function latestWeight(){const w=sortedWeights();return w.length?w[w.length-1]:null}
@@ -655,8 +718,54 @@ function quickOtherLogged(){
   return `<div class="logged">${list.map(e=>`<div class="logged-item"><span>✓ ${esc(e.name)} · ${esc(entrySummary(e).replace(/^Quick log · /,""))}</span>
     <button type="button" class="remove" data-action="delete-entry" data-id="${e.id}">Remove</button></div>`).join("")}</div>`;
 }
+function getExtra(plan,item){
+  const key=plan+"|"+item.name;
+  if(!extraState[key])extraState[key]={minutes:"",distance:"",note:"",otherName:"",sets:(item.type==="lift"||item.type==="hold")?freshSets(item):[]};
+  return extraState[key];
+}
+function planExtraItems(plan){
+  const names=new Set(planExtras[plan]||[]);
+  entries.filter(e=>e.date===selectedDate&&e.plan===plan).forEach(e=>{
+    if(!PLANS[plan].strength.some(x=>x.name===e.name)&&!PLANS[plan].stretches.some(x=>x.name===e.name))names.add(e.name);
+  });
+  return [...names].map(name=>findQuickItem(name)||{name,icon:ICONS[name]||"✨",type:"other",fields:["otherName","minutes","distance"]}).filter(Boolean);
+}
+function planExtraLogged(plan,item){
+  const list=entries.filter(e=>e.date===selectedDate&&e.plan===plan&&e.name===item.name);
+  if(!list.length)return"";
+  return `<div class="logged">${list.map(e=>`<div class="logged-item"><span>✓ ${esc(entrySummary(e).replace(new RegExp("^"+PLANS[plan].label+" · "),""))}</span>
+    <button type="button" class="remove" data-action="delete-entry" data-id="${e.id}">Remove</button></div>`).join("")}</div>`;
+}
+function planExtraCard(plan,item){
+  const q=getExtra(plan,item), key=plan+"|extra|"+item.name;
+  let body="";
+  if(item.type==="lift"||item.type==="hold"){
+    body=`${item.cue?`<p class="note" style="text-align:left;margin-left:0">${esc(item.cue)}</p>`:""}${setButtons(plan,item,q.sets,"plan-extra")}${setEditor(plan,item,q.sets,"plan-extra")}
+      <button type="button" class="log-btn" data-action="log-plan-extra-lift" data-plan="${plan}" data-name="${esc(item.name)}" ${q.sets.some(x=>x.done)?"":"disabled"}>Log in Workout ${PLANS[plan].label}</button>`;
+  }else{
+    const fields=(item.fields||["minutes","note"]).map(f=>{
+      if(f==="otherName")return`<label class="field wide">Activity name<input type="text" value="${esc(q.otherName)}" placeholder="e.g. Swimming" data-extra-field="otherName" data-plan="${plan}" data-name="${esc(item.name)}"></label>`;
+      if(f==="minutes")return`<label class="field">Minutes${item.type==="therapy"?" (optional)":""}<input type="number" inputmode="decimal" min="0" step="any" value="${esc(q.minutes)}" data-extra-field="minutes" data-plan="${plan}" data-name="${esc(item.name)}"></label>`;
+      if(f==="distance")return`<label class="field">Distance (km) (optional)<input type="number" inputmode="decimal" min="0" step="any" value="${esc(q.distance)}" data-extra-field="distance" data-plan="${plan}" data-name="${esc(item.name)}"></label>`;
+      if(f==="note")return`<label class="field">Note (optional)<input type="text" value="${esc(q.note)}" placeholder="How did it feel?" data-extra-field="note" data-plan="${plan}" data-name="${esc(item.name)}"></label>`;
+      return"";
+    }).join("");
+    body=`${item.cue?`<p class="note" style="text-align:left;margin-left:0">${esc(item.cue)}</p>`:""}<div class="form-grid">${fields}</div>
+      <button type="button" class="log-btn" data-action="log-plan-extra" data-plan="${plan}" data-name="${esc(item.name)}">Log in Workout ${PLANS[plan].label}</button>`;
+  }
+  return `<article id="card-${plan}-extra-${slug(item.name)}" class="card ${expanded.has(key)?"open":""}">
+    <button type="button" class="card-head" data-action="expand" data-key="${esc(key)}" aria-expanded="${expanded.has(key)}">
+      <span class="tile">${item.icon}</span>
+      <span class="card-title"><strong>${esc(item.name)}</strong><span>Extra in Workout ${PLANS[plan].label}${item.target?" · "+esc(item.target):""}</span></span>
+      <span class="chev">⌄</span>
+    </button>
+    <div class="editor" style="${expanded.has(key)?"display:block":""}">${body}</div>
+    ${planExtraLogged(plan,item)}
+  </article>`;
+}
 function renderPlan(plan){
   const p=PLANS[plan], c=planCounts(plan), pct=c.total?Math.round(c.done/c.total*100):0;
+  const extras=planExtraItems(plan);
   return `<section class="progress-card">
       <div class="progress-top"><strong>${p.label} workout</strong><span>${c.done} of ${c.total} done</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
@@ -664,6 +773,9 @@ function renderPlan(plan){
     </section>
     <h2 class="section-title">Strength</h2>
     ${p.strength.map(ex=>liftCard(plan,ex)).join("")}
+    ${renderSearch(plan)}
+    <h2 class="section-title">Extra in Workout ${p.label}</h2>
+    ${extras.length?extras.map(item=>planExtraCard(plan,item)).join(""):`<div class="empty">Doing something extra today? Search above and tap a result, it opens here ready to log in Workout ${p.label}.</div>`}
     <h2 class="section-title">Stretches</h2>
     ${p.stretches.map(ex=>stretchCard(plan,ex)).join("")}`;
 }
@@ -717,6 +829,7 @@ function searchIndex(){
   });
   out.push({name:"Weight",icon:"⚖️",where:"Weight tab · graph and history",kind:"tab",target:"Weight",keywords:"weigh scale lb pounds bodyweight graph renpho"});
   out.push({name:"Put",icon:"•",where:"Put tab · tap and times",kind:"tab",target:"Put",keywords:"put tap time timestamp count today history"});
+  out.push({name:"In",icon:"•",where:"Put tab · In tap, times and notes",kind:"tab",target:"Put",keywords:"in tap time timestamp note count today history"});
   out.push({name:"History",icon:"🕘",where:"Past workouts by day",kind:"section",target:"history-section",keywords:"past logged workouts entries delete"});
   out.push({name:"Last 7 days",icon:"📊",where:"Active days, minutes and km",kind:"section",target:"summary-section",keywords:"summary week active minutes kilometres km stats"});
   out.push({name:"Export backup",icon:"⬇",where:"Save all app data",kind:"action",target:"export",keywords:"backup download save data"});
@@ -730,9 +843,9 @@ function searchIndex(){
   });
   return out;
 }
-function searchResultsHtml(){
+function searchResultsHtml(context){
   const q=searchQuery.trim().toLowerCase();
-  if(!q)return `<p class="note" style="text-align:left;margin-left:2px">Search any activity or exercise (try chest, lats, glutes, curl, cardio, mobility), stretch, workout, Weight or Put. Tap a result to open it ready to log.</p>`;
+  if(!q)return `<p class="note" style="text-align:left;margin-left:2px">${context&&PLANS[context]?`Search any extra exercise or activity for Workout ${PLANS[context].label} (try chest, lats, glutes, curl, cardio, mobility). Tap a result and it opens here ready to log.`:"Search any activity or exercise (try chest, lats, glutes, curl, cardio, mobility), stretch, workout, Weight, Put or In. Tap a result to open it ready to log."}</p>`;
   const tokens=q.split(/\s+/).filter(Boolean);
   const scored=searchIndex().map(item=>{
     const name=item.name.toLowerCase(),hay=(item.name+" "+item.where+" "+item.keywords).toLowerCase();
@@ -744,22 +857,23 @@ function searchResultsHtml(){
   }).filter(Boolean).sort((a,b)=>b.score-a.score||a.item.name.localeCompare(b.item.name)).slice(0,40);
   if(!scored.length)return `<div class="empty">No match for “${esc(searchQuery.trim())}”.<br>Try “walk”, “squat”, “chest”, “stretch” or “weight”, or log it under Other activity below.</div>`;
   return `<p class="note" style="text-align:left;margin-left:2px">${scored.length} result${scored.length===1?"":"s"} · tap to open</p>`+
-    scored.map(({item})=>`<button type="button" class="search-result" data-action="search-go" data-kind="${item.kind}" data-target="${esc(item.target)}">
+    scored.map(({item})=>`<button type="button" class="search-result" data-action="search-go" data-kind="${item.kind}" data-target="${esc(item.target)}" data-context="${esc(context||"")}">
       <span class="tile">${item.icon}</span>
       <span class="hist-main"><strong>${esc(item.name)}</strong><span>${esc(item.where)}</span></span>
       <span class="chev">›</span></button>`).join("");
 }
-function renderSearch(){
-  return `<h2 class="section-title">Search</h2>
+function renderSearch(context){
+  const inPlan=context&&PLANS[context];
+  return `<h2 class="section-title">${inPlan?"Search extra for Workout "+PLANS[context].label:"Search"}</h2>
     <div class="search-box"><span aria-hidden="true">🔎</span>
-      <input id="searchInput" type="search" value="${esc(searchQuery)}" placeholder="Search activity or exercise" autocomplete="off" data-search-input="1" aria-label="Search activity or exercise">
-      ${searchQuery?`<button type="button" class="search-clear" data-action="search-clear">Clear</button>`:""}
+      <input id="searchInput" type="search" value="${esc(searchQuery)}" placeholder="${inPlan?"Search extra exercise or activity":"Search activity or exercise"}" autocomplete="off" data-search-input="1" data-search-context="${esc(context||"")}" aria-label="Search activity or exercise">
+      ${searchQuery?`<button type="button" class="search-clear" data-action="search-clear" data-context="${esc(context||"")}">Clear</button>`:""}
     </div>
-    <div class="search-results" id="searchResults">${searchResultsHtml()}</div>`;
+    <div class="search-results" id="searchResults">${searchResultsHtml(context)}</div>`;
 }
 
 function renderQuick(){
-  return renderSearch()+QUICK.map(g=>{
+  return renderSearch("Quick")+QUICK.map(g=>{
     if(g.title!=="Other")return `<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`;
     const loggedToday=new Set(entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").map(e=>e.name));
     const visible=g.items.filter(item=>showAllOther||item.name==="Other activity"||revealedOther.has(item.name)||loggedToday.has(item.name));
@@ -952,11 +1066,11 @@ function render(){
     +`<button type="button" class="tab ${activeTab==="Weight"?"active":""}" data-action="tab" data-tab="Weight">
       <strong>Weight</strong><span>${latestWeight()?latestWeight().weightLb.toFixed(1)+" lb":"Graph"}</span></button>`
     +`<button type="button" class="tab ${activeTab==="Put"?"active":""}" data-action="tab" data-tab="Put">
-      <strong>Put</strong><span>${putToday().length} today</span></button>`;
+      <strong>Put</strong><span>${putToday().length} Put · ${inToday().length} In</span></button>`;
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 14 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 15 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -1020,6 +1134,10 @@ document.addEventListener("click",e=>{
       if(a==="add-set"){if(sets.length<8)sets.push({...sets[sets.length-1],done:false})}
       else{const i=Number(btn.dataset.index);sets[i].done=!sets[i].done;if(sets[i].done)startRest()}
       commitSets(plan,ex,sets);
+    }else if(scope==="plan-extra"){
+      const plan=btn.dataset.plan,item=findQuickItem(name),q=getExtra(plan,item);
+      if(a==="add-set"){if(q.sets.length<8)q.sets.push({...q.sets[q.sets.length-1],done:false})}
+      else{const i=Number(btn.dataset.index);q.sets[i].done=!q.sets[i].done;if(q.sets[i].done)startRest()}
     }else{
       const item=findQuickItem(name),q=getQuick(item);
       if(a==="add-set"){if(q.sets.length<8)q.sets.push({...q.sets[q.sets.length-1],done:false})}
@@ -1060,6 +1178,30 @@ document.addEventListener("click",e=>{
     q.minutes="";q.distance="";q.note="";if(item.type==="other")q.otherName="";
     toast("Logged ✓");render();
   }
+  else if(a==="log-plan-extra-lift"){
+    const plan=btn.dataset.plan,item=findQuickItem(btn.dataset.name),q=getExtra(plan,item);
+    if(!q.sets.some(x=>x.done)){toast("Tap at least one set first");return}
+    planExtras[plan].add(item.name);
+    entries.push({id:uid(),date:selectedDate,name:item.name,type:item.type,plan,
+      sets:JSON.parse(JSON.stringify(q.sets)),createdAt:new Date().toISOString()});
+    saveEntries();q.sets=q.sets.map(x=>({...x,done:false}));
+    toast(item.name+" logged in Workout "+PLANS[plan].label+" ✓");render();
+  }
+  else if(a==="log-plan-extra"){
+    const plan=btn.dataset.plan,item=findQuickItem(btn.dataset.name)||{name:btn.dataset.name,type:"other"},q=getExtra(plan,item);
+    const minutes=q.minutes===""?null:Number(q.minutes);
+    const distance=q.distance===""?null:Number(q.distance);
+    if(item.type!=="therapy"&&(!minutes||minutes<=0)){toast("Enter minutes first");return}
+    if(item.type==="other"&&!q.otherName.trim()){toast("Type the activity name first");return}
+    if(distance!==null&&(isNaN(distance)||distance<0)){toast("Distance needs to be 0 km or more");return}
+    const name=item.type==="other"?q.otherName.trim():item.name;
+    planExtras[plan].add(name);
+    entries.push({id:uid(),date:selectedDate,name,type:item.type,plan,
+      minutes:minutes||null,distanceKm:distance||null,
+      note:q.note&&q.note.trim()?q.note.trim():null,createdAt:new Date().toISOString()});
+    saveEntries();q.minutes="";q.distance="";q.note="";if(item.type==="other")q.otherName="";
+    toast("Logged in Workout "+PLANS[plan].label+" ✓");render();
+  }
   else if(a==="weight-range"){weightRange=btn.dataset.range;render()}
   else if(a==="save-weight"){
     const input=$("#weightInput"),val=Number(input?input.value:weightInput);
@@ -1075,9 +1217,17 @@ document.addEventListener("click",e=>{
   else if(a==="toggle-other"){showAllOther=!showAllOther;render()}
   else if(a==="search-clear"){searchQuery="";render();const i=$("#searchInput");if(i)i.focus()}
   else if(a==="search-go"){
-    const kind=btn.dataset.kind,target=btn.dataset.target;
+    const kind=btn.dataset.kind,target=btn.dataset.target,context=btn.dataset.context;
     let scrollId=null;
-    if(kind==="quick"){
+    if(context&&PLANS[context]&&(kind==="quick"||kind==="history-name")){
+      const item=kind==="quick"?findQuickItem(target):null;
+      const name=item?item.name:target;
+      activeTab=context;planExtras[context].add(name);
+      if(item){expanded.add(context+"|extra|"+name);scrollId="card-"+context+"-extra-"+slug(name)}
+      else{const other=findQuickItem("Other activity");planExtras[context].add("Other activity");
+        getExtra(context,other).otherName=name;expanded.add(context+"|extra|Other activity");
+        scrollId="card-"+context+"-extra-other-activity"}
+    }else if(kind==="quick"){
       activeTab="Quick";expanded.add("Quick|"+target);revealedOther.add(target);scrollId="card-Quick-"+slug(target);
     }else if(kind==="plan"){
       const[plan,name]=target.split("|");activeTab=plan;expanded.add(target);scrollId="card-"+plan+"-"+slug(name);
@@ -1145,11 +1295,55 @@ document.addEventListener("click",e=>{
   else if(a==="put-delete"){
     putTaps=putTaps.filter(x=>x.id!==btn.dataset.id);if(putEditingId===btn.dataset.id){putEditingId=null;putEditValue=""}savePut();toast("Deleted");render();
   }
+  else if(a==="in-add-manual"){
+    const when=new Date(inManualValue);
+    if(!inManualValue||isNaN(when)){toast("Pick a date and time first");return}
+    if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
+    inTaps.push({id:uid(),at:when.toISOString(),note:inManualNote.trim()});
+    inTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));saveIn();
+    expandedInDays.add(putDay(when.toISOString()));
+    inManualValue=localInputValue();inManualNote="";
+    toast("In added · "+putTime(when.toISOString())+" ✓");render();
+  }
+  else if(a==="in-edit"){
+    const item=inTaps.find(x=>x.id===btn.dataset.id);if(!item)return;
+    inEditingId=item.id;inEditValue=localInputValue(new Date(item.at));inEditNote=item.note||"";render();
+  }
+  else if(a==="in-edit-cancel"){inEditingId=null;inEditValue="";inEditNote="";render()}
+  else if(a==="in-edit-save"){
+    const item=inTaps.find(x=>x.id===btn.dataset.id);if(!item)return;
+    const when=new Date(inEditValue);
+    if(!inEditValue||isNaN(when)){toast("Pick a date and time first");return}
+    if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
+    item.at=when.toISOString();item.note=inEditNote.trim();
+    inTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));saveIn();
+    expandedInDays.add(putDay(item.at));
+    inEditingId=null;inEditValue="";inEditNote="";
+    toast("In saved · "+putTime(item.at)+" ✓");render();
+  }
+  else if(a==="in-day-toggle"){
+    const d=btn.dataset.day;
+    expandedInDays.has(d)?expandedInDays.delete(d):expandedInDays.add(d);render();
+  }
+  else if(a==="in-tap"){
+    inTaps.push({id:uid(),at:new Date().toISOString(),note:inNote.trim()});saveIn();inNote="";
+    if(navigator.vibrate)navigator.vibrate(35);
+    toast("In "+inToday().length+" today ✓");render();
+  }
+  else if(a==="in-undo"){
+    if(!inTaps.length)return;
+    inTaps.pop();saveIn();toast("Undone");render();
+  }
+  else if(a==="in-delete"){
+    inTaps=inTaps.filter(x=>x.id!==btn.dataset.id);
+    if(inEditingId===btn.dataset.id){inEditingId=null;inEditValue="";inEditNote=""}
+    saveIn();toast("Deleted");render();
+  }
   else if(a==="delete-entry"){
     entries=entries.filter(x=>x.id!==btn.dataset.id);saveEntries();toast("Entry deleted");render();
   }
   else if(a==="export"){
-    const blob=new Blob([JSON.stringify({app:"Sameer Fitness",exportedAt:new Date().toISOString(),entries,weights,putTaps},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({app:"Sameer Fitness",exportedAt:new Date().toISOString(),entries,weights,putTaps,inTaps},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");
     link.href=url;link.download="sameer-fitness-backup.json";link.click();URL.revokeObjectURL(url);
   }
@@ -1162,19 +1356,30 @@ document.addEventListener("input",e=>{
     if(scope==="day"){
       const plan=el.dataset.plan,ex=findPlanExercise(plan,name),sets=getSets(plan,ex);
       sets[i][field]=numOrBlank(el.value);commitSets(plan,ex,sets);
+    }else if(scope==="plan-extra"){
+      const q=getExtra(el.dataset.plan,findQuickItem(name));q.sets[i][field]=numOrBlank(el.value);
     }else{
       const q=getQuick(findQuickItem(name));q.sets[i][field]=numOrBlank(el.value);
     }
   }
   if(el.dataset.searchInput){
     searchQuery=el.value;
-    const box=$("#searchResults");if(box)box.innerHTML=searchResultsHtml();
+    const box=$("#searchResults");if(box)box.innerHTML=searchResultsHtml(el.dataset.searchContext);
     const clear=document.querySelector('[data-action="search-clear"]');
     if(searchQuery&&!clear){
       const b=document.createElement("button");b.type="button";b.className="search-clear";
-      b.dataset.action="search-clear";b.textContent="Clear";el.parentElement.appendChild(b);
+      b.dataset.action="search-clear";b.dataset.context=el.dataset.searchContext||"";b.textContent="Clear";el.parentElement.appendChild(b);
     }else if(!searchQuery&&clear)clear.remove();
   }
+  if(el.dataset.extraField){
+    const q=getExtra(el.dataset.plan,findQuickItem(el.dataset.name)||{name:el.dataset.name,type:"other"});
+    q[el.dataset.extraField]=el.value;
+  }
+  if(el.dataset.inNote!==undefined&&el.hasAttribute("data-in-note")){inNote=el.value}
+  if(el.hasAttribute("data-in-manual-input")){inManualValue=el.value}
+  if(el.hasAttribute("data-in-manual-note")){inManualNote=el.value}
+  if(el.hasAttribute("data-in-edit-input")){inEditValue=el.value}
+  if(el.hasAttribute("data-in-edit-note")){inEditNote=el.value}
   if(el.dataset.putManualInput){putManualValue=el.value}
   if(el.dataset.putEditInput){putEditValue=el.value}
   if(el.dataset.weightInput){weightInput=el.value}
@@ -1224,8 +1429,17 @@ $("#importFile").addEventListener("change",async e=>{
       });
       putTaps.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));savePut();
     }
+    let addedIn=0;
+    if(Array.isArray(data.inTaps)){
+      const iids=new Set(inTaps.map(x=>x.id));
+      data.inTaps.filter(x=>x&&x.at&&!isNaN(Date.parse(x.at))).forEach(x=>{
+        const id=x.id||uid();if(iids.has(id))return;
+        inTaps.push({id,at:new Date(x.at).toISOString(),note:typeof x.note==="string"?x.note:""});iids.add(id);addedIn++;
+      });
+      inTaps.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));saveIn();
+    }
     render();
-    toast(`Imported ${added.length} workouts, ${addedWeights} weight entries and ${addedPut} Put taps ✓`);
+    toast(`Imported ${added.length} workouts, ${addedWeights} weight entries, ${addedPut} Put taps and ${addedIn} In ✓`);
   }catch{toast("That backup file could not be read")}
   e.target.value="";
 });
@@ -1234,9 +1448,9 @@ $("#importFile").addEventListener("change",async e=>{
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 render();
-if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v16").forEach(k=>caches.delete(k))).catch(()=>{})}
+if("caches" in window){caches.keys().then(keys=>keys.filter(k=>k!=="sameer-fitness-v17").forEach(k=>caches.delete(k))).catch(()=>{})}
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=16",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v=17",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>

@@ -8,7 +8,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - A, B, C, and Quick log tabs, each day tab showing done count and a checkmark when finished
 - Opens on today's plan on Tue, Thu, or Sat, otherwise on Quick log
 - A, B, and C strength and stretch plans
-- Search above Cardio and recovery: every Quick log activity, A/B/C strength exercise and stretch, Weight, Put, history and backup actions are searchable (with synonyms like walk, jog, physio, upper/lower body); tapping a result opens it ready to log
+- Search above Cardio and recovery in Quick log, and a search box in each Workout A, B and C section: every Quick log activity, Other library exercise, A/B/C strength exercise and stretch, Weight, Put, In, history and backup actions are searchable (with synonyms like walk, jog, physio, upper/lower body); tapping a result in A/B/C opens it as an extra exercise in that workout ready to log, elsewhere it opens ready to log
 - Quick log for cardio (including indoor walk and outdoor walk), hot tub, strength, therapy (physio, TMJ, chiro), and custom activities
 - Other category library of extra exercises/activities (chest, back, shoulders, arms, grip, legs, glutes, calves, core, cardio/conditioning, mobility/recovery, functional/band work) with form cues and search synonyms; collapsed by default, search and tap to open ready to log, or Show all
 - Every lift starts with Set 1 and Set 2, tap to mark done or undo, "+ Set" adds more
@@ -21,7 +21,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - Log for past dates with the date arrows
 - Automatic 60-second rest timer with pause, +15 seconds, sound, and vibration
 - Separate Weight tab with current weight, W/M/3M/Y/All graph, daily rate, trend, highest/lowest, and weight history
-- Separate Put tab with one-tap timestamp, manual add for an earlier date/time, edit any saved time, today count and times, undo/delete, and daily history counts with expandable times
+- Separate Put tab with one-tap Put timestamp plus a discreet In one-tap timestamp with optional note, manual add for an earlier date/time with note, edit any saved time/note, today counts and times, undo/delete, and daily history counts with expandable times; Put and In are included in export/import backup
 - Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
 - Installable PWA support when hosted over HTTPS
 
