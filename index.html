@@ -247,7 +247,8 @@ input[type="datetime-local"]{min-height:48px}
 <div class="guide-overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-label="Exercise form guide"><div class="guide-sheet" id="guideSheet"></div></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="guides.js?v=27"></script>
+<script src="guides.js?v=28"></script>
+<script src="guides-extra.js?v=28"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
@@ -1196,7 +1197,7 @@ function renderPlan(plan){
 }
 
 
-/* ---- Form guide photo infographics (v27): realistic generated renders in guides.js, fully offline ---- */
+/* ---- Form guide photo infographics (v28): exact image per extra exercise in guides-extra.js, category fallback only for future exercises, fully offline ---- */
 function guideBtn(name){if(/hot tub|physio|tmj|chiro|sauna|massage|therapy|epsom|jacuzzi/i.test(name))return"";return `<button type="button" class="guide-btn" data-action="open-guide" data-name="${esc(name)}" aria-label="Form guide for ${esc(name)}">📖 Form</button>`}
 function findGuideItem(name){
   for(const p of Object.values(PLANS)){const f=[...p.strength,...p.stretches].find(x=>x.name===name);if(f)return f}
@@ -1241,7 +1242,7 @@ function guideImageKey(name,cat){
  return"generic-strength";
 }
 function guideVisual(name,cat,muscles){
- const key=guideImageKey(name,cat), src=(window.GUIDE_IMAGES||{})[key]||(window.GUIDE_IMAGES||{})["generic-strength"]||"";
+ const exact=(window.GUIDE_EXACT||{})[name]; const key=exact||guideImageKey(name,cat), src=(window.GUIDE_IMAGES||{})[key]||(window.GUIDE_IMAGES||{})["generic-strength"]||"";
  return `<img src="${src}" alt="Start and finish form photo guide for ${esc(name)}" loading="eager">`;
 }
 const GUIDE_CATS={
@@ -1810,7 +1811,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 27 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 28 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
