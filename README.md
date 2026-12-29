@@ -26,7 +26,7 @@ A polished, mobile-first workout app with A, B, and C plans plus a Quick log.
 - Separate Put tab with discreet In one-tap timestamp with optional note on top, and Out one-tap timestamp below it, manual add for an earlier date/time, edit any saved time/note, today counts and times, undo/delete, and daily history counts with expandable times; In and Out are included in export/import backup (older Put backup data imports as Out)
 - Warm cream and teal design, rounded cards, emoji icon tiles, light and dark mode
 - Installable PWA support when hosted over HTTPS: full app shell cached for offline use, offline indicator, persistent-storage request
-- Automatic on-phone backup (IndexedDB with localStorage fallback) once a day at end of day (11:59pm), one per day kept 14 days, with restore points, internal pre-import/pre-restore/pre-clear safety points, share backup file to Files/iCloud, and import. Existing entries, weights, In/Out, drafts and workout minutes are preserved across versions and included in backup/export/import
+- Automatic on-phone backup (IndexedDB with localStorage fallback) once a day at end of day (11:59pm), one per day kept 14 days, with restore points, internal pre-import/pre-restore/pre-clear safety points, share backup file to Files/iCloud, and import. Existing entries, weights, In/Out, drafts and workout minutes are preserved across versions and included in backup/export/import. Version 20 one-time recovery merges on-phone backup snapshots, legacy entries and seeded weights back in without overwriting current data
 
 ## Saving
 
