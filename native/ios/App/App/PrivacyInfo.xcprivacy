@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest skeleton (required for App Store submission).
+  MUST be reviewed against reality before submitting:
+   - If analytics/crash reporting is added, declare it here and in the
+     App Store Connect privacy label. Never send health data to analytics.
+   - Health/fitness data that stays on-device or in the user's private
+     iCloud is still declared in App Store Connect; follow Apple's
+     current guidance when filling the label.
+   - Capacitor and its plugins ship their own privacy manifests.
+  Reason codes below: UserDefaults CA92.1 (App Group shared state),
+  file timestamp C617.1 (backup file handling) — verify against Apple's
+  required-reason API list at submission time.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

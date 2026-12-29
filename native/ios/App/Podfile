@@ -1,0 +1,47 @@
+# Podfile skeleton for the Capacitor iOS app.
+#
+# IMPORTANT: `npx cap add ios` (from native/) generates its own Podfile and
+# Xcode project. Prefer that generated project and copy the Swift/plist/
+# entitlements files from this skeleton into it — see native/README.md.
+# This file documents the expected shape if you assemble the project by
+# hand, and must be kept in sync with package.json plugin versions.
+#
+# Deployment target 17.0: interactive Live Activity buttons and
+# interactive widgets require iOS 17. (ActivityKit itself is 16.1+;
+# lowering to 16.1 means availability-gating every Button(intent:) and
+# containerBackground call — not worth it for a new app.)
+
+require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
+
+platform :ios, '17.0'
+use_frameworks! :linkage => :static
+
+# Workaround for Xcode 14+ resource-bundle signing; Capacitor's template
+# sets this too.
+install! 'cocoapods', :disable_input_output_paths => true
+
+def capacitor_pods
+  pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
+  pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
+end
+
+target 'App' do
+  capacitor_pods
+  # Capacitor plugins from package.json. `npx cap sync ios` normally
+  # maintains this list; if you edit by hand, mirror package.json.
+  pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
+  pod 'CapacitorHaptics', :path => '../../node_modules/@capacitor/haptics'
+  pod 'CapacitorLocalNotifications', :path => '../../node_modules/@capacitor/local-notifications'
+  pod 'CapacitorSplashScreen', :path => '../../node_modules/@capacitor/splash-screen'
+  pod 'CapacitorStatusBar', :path => '../../node_modules/@capacitor/status-bar'
+  # Local plugins (RestTimerPlugin, FitnessNativePlugin) are plain Swift
+  # files in the App target — no pods. HealthKit / CloudKit / StoreKit /
+  # WatchConnectivity / ActivityKit are system frameworks.
+end
+
+# NOTE: RestTimerWidget, FitnessWatch and FitnessWatchWidgets targets get
+# NO pods. Never link Capacitor into an app extension or the watch app.
+
+post_install do |installer|
+  assertDeploymentTarget(installer)
+end

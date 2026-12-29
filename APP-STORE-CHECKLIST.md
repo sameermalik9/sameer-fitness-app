@@ -1,4 +1,8 @@
-# Sameer Fitness — App Store readiness analysis (2026-12-29, v29)
+# Sameer Fitness — App Store readiness (v30 built 2026-12-29)
+
+## v30 built
+Onboarding (new users only; existing entries skip it), Settings (lb/kg, km/mi, rest length, sound, haptics, text size, contrast, motion), editable A/B/C plans + custom exercises, VoiceOver labels/pressed states/focus/reduced-motion, privacy/support/disclaimer pages, icon set in `icons/`, screenshot mockups + metadata in `app-store/`, Capacitor + ActivityKit Dynamic Island + HealthKit/Watch/iCloud/StoreKit/widgets native skeleton in `native/`, TestFlight checklist. Remaining only Sameer/Apple: Developer Program $99/yr, Mac/Xcode build & signing, final public name, support email, bundle ID, price/IAP, real-device screenshots, TestFlight, submit. Binary PNG icons/screenshots are in workspace; GitHub connector pushes text only, so they are not in the repo snapshot.
+
 
 ## What the app already has (keep all of it)
 A/B/C plans (2 sets, 60s rest), Quick log, 209 searchable extra exercises with
