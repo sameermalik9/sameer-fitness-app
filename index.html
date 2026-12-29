@@ -146,6 +146,19 @@ label.field input:focus{border-color:var(--teal2)}
 .weight-stat{background:var(--card2);border:1px solid var(--line);border-radius:17px;padding:14px}
 .weight-stat span{display:block;color:var(--muted);font-size:13px;font-weight:700}
 .weight-stat strong{display:block;font-size:23px;margin-top:5px}
+.put-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.put-mini{text-align:center;padding:12px 10px;margin-bottom:0}
+.put-mini .section-title{margin:0 0 2px;font-size:17px}
+.put-mini .in-count,.put-mini .put-count{font-size:36px}
+.put-mini .put-label{margin-top:0;font-size:12px}
+.put-mini .in-btn,.put-mini .put-btn{width:100%;aspect-ratio:auto;height:54px;border-radius:16px;font-size:21px;margin:10px 0 6px;box-shadow:0 8px 20px rgba(15,118,110,.22)}
+.put-mini .put-undo{padding:6px 12px;margin-top:2px;font-size:13px;border-radius:10px}
+.put-last{color:var(--muted);font-size:12px;font-weight:700;margin-top:6px;min-height:15px}
+.put-note{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px;outline:none;font-family:inherit}
+details.put-fold{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow)}
+details.put-fold summary{font-weight:900;cursor:pointer;color:var(--teal);font-size:15px}
+details.put-fold .put-manual{margin-top:10px;padding-top:10px}
+details.put-fold .hist-item{box-shadow:none;padding:8px 10px;margin-top:8px;margin-bottom:0}
 .put-card{text-align:center;padding:22px 16px}
 .put-count{font-size:64px;line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--teal)}
 .put-label{color:var(--muted);font-weight:800;margin-top:6px}
@@ -493,7 +506,7 @@ let autoSnapshots=[], autoBackupTimer=null, storagePersisted=null, autoSnapshots
 let autoMeta=loadJSON(AUTO_META_KEY,{});
 if(!autoMeta||typeof autoMeta!=="object"||Array.isArray(autoMeta))autoMeta={};
 function backupPayload(){
-  return {app:"Sameer Fitness",version:20,exportedAt:new Date().toISOString(),
+  return {app:"Sameer Fitness",version:21,exportedAt:new Date().toISOString(),
     entries,weights,putTaps,outTaps:putTaps,inTaps,drafts,workoutMinutes,
     theme:localStorage.getItem(THEME_KEY)||document.documentElement.dataset.theme||"light"};
 }
@@ -765,69 +778,66 @@ function inItemHtml(x,label){
     <button type="button" class="remove" style="color:var(--teal)" data-action="in-edit" data-id="${x.id}">Edit</button>
     <button type="button" class="remove" data-action="in-delete" data-id="${x.id}">Delete</button></div>`;
 }
-function renderIn(){
-  const list=inToday(), groups={};
-  inTaps.forEach(x=>{const d=putDay(x.at);(groups[d]??=[]).push(x)});
-  const days=Object.keys(groups).sort().reverse();
-  if(!inManualValue)inManualValue=localInputValue();
-  return `<section class="card put-card">
-      <div class="section-title" style="margin:0 0 12px">In</div>
-      <div class="in-count">${list.length}</div>
-      <div class="put-label">Today</div>
-      <div class="put-manual" style="border-top:0;margin-top:14px;padding-top:0">
-        <label class="field">Note (optional)<textarea class="note-input" rows="2" placeholder="Note" data-in-note="1">${esc(inNote)}</textarea></label>
-      </div>
-      <button type="button" class="in-btn" data-action="in-tap" aria-label="In">In</button>
-      <button type="button" class="put-undo" data-action="in-undo" ${inTaps.length?"":"disabled"}>Undo last</button>
-      <div class="put-manual">
-        <label class="field">Add an In time
-          <input type="datetime-local" value="${esc(inManualValue)}" max="${esc(localInputValue())}" data-in-manual-input="1">
-        </label>
-        <label class="field" style="margin-top:10px">Note (optional)<textarea class="note-input" rows="2" placeholder="Note" data-in-manual-note="1">${esc(inManualNote)}</textarea></label>
-        <button type="button" class="log-btn" data-action="in-add-manual">Add In</button>
-        <p class="note" style="text-align:left;margin-left:0">Use this for an earlier time today, or any past day. Saved on this phone only.</p>
-      </div>
-    </section>
-    <h2 class="section-title">In · Today</h2>
-    ${list.length?[...list].reverse().map((x,i)=>inItemHtml(x,(list.length-i)+" of "+list.length)).join(""):`<div class="empty">Nothing yet today.</div>`}
-    <h2 class="section-title">In · History</h2>
-    ${days.length?days.map(d=>{
-      const dayList=groups[d],open=expandedInDays.has(d);
-      return `<div class="hist-item"><span class="tile">•</span>
-        <div class="hist-main"><strong>${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
-        <button type="button" class="remove" style="color:var(--teal)" data-action="in-day-toggle" data-day="${d}">${open?"Hide":"Times"}</button></div>
-        ${open?[...dayList].reverse().map((x,i)=>inItemHtml(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
-    }).join(""):`<div class="empty">No history yet.</div>`}`;
-}
 function renderPut(){
-  const list=putToday(), groups={};
-  putTaps.forEach(x=>{const d=putDay(x.at);(groups[d]??=[]).push(x)});
-  const days=Object.keys(groups).sort().reverse();
+  const inList=inToday(), outList=putToday();
+  const inGroups={}, outGroups={};
+  inTaps.forEach(x=>{const d=putDay(x.at);(inGroups[d]??=[]).push(x)});
+  putTaps.forEach(x=>{const d=putDay(x.at);(outGroups[d]??=[]).push(x)});
+  const inDays=Object.keys(inGroups).sort().reverse();
+  const outDays=Object.keys(outGroups).sort().reverse();
+  if(!inManualValue)inManualValue=localInputValue();
   if(!putManualValue)putManualValue=localInputValue();
-  return renderIn()+`<section class="card put-card">
-      <div class="section-title" style="margin:0 0 12px">Out</div>
-      <div class="put-count">${list.length}</div>
+  const editing=(inEditingId||putEditingId)?" open":"";
+  const lastIn=inList.length?putTime(inList[inList.length-1].at):"";
+  const lastOut=outList.length?putTime(outList[outList.length-1].at):"";
+  const dayRows=(days,groups,expanded,toggle,itemFn,label)=>days.length?days.map(d=>{
+      const dayList=groups[d],open=expanded.has(d);
+      return `<div class="hist-item"><span class="tile">•</span>
+        <div class="hist-main"><strong>${label} · ${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
+        <button type="button" class="remove" style="color:var(--teal)" data-action="${toggle}" data-day="${d}">${open?"Hide":"Times"}</button></div>
+        ${open?[...dayList].reverse().map((x,i)=>itemFn(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
+    }).join(""):`<div class="empty">No ${label} history yet.</div>`;
+  return `<div class="put-grid">
+    <section class="card put-mini">
+      <div class="section-title">In</div>
+      <div class="in-count">${inList.length}</div>
+      <div class="put-label">Today</div>
+      <button type="button" class="in-btn" data-action="in-tap" aria-label="In">In</button>
+      <input class="put-note" type="text" placeholder="Note (optional)" value="${esc(inNote)}" data-in-note="1">
+      <div class="put-last">${lastIn?"Last "+esc(lastIn):""}</div>
+      <button type="button" class="put-undo" data-action="in-undo" ${inTaps.length?"":"disabled"}>Undo last</button>
+    </section>
+    <section class="card put-mini">
+      <div class="section-title">Out</div>
+      <div class="put-count">${outList.length}</div>
       <div class="put-label">Today</div>
       <button type="button" class="put-btn" data-action="put-tap" aria-label="Out">Out</button>
+      <div class="put-last">${lastOut?"Last "+esc(lastOut):""}</div>
       <button type="button" class="put-undo" data-action="put-undo" ${putTaps.length?"":"disabled"}>Undo last</button>
-      <div class="put-manual">
-        <label class="field">Add an Out time
-          <input type="datetime-local" value="${esc(putManualValue)}" max="${esc(localInputValue())}" data-put-manual-input="1">
-        </label>
-        <button type="button" class="log-btn" data-action="put-add-manual">Add Out</button>
-        <p class="note" style="text-align:left;margin-left:0">Use this for an earlier time today, or any past day. Saved on this phone only.</p>
-      </div>
     </section>
-    <h2 class="section-title">Out · Today</h2>
-    ${list.length?[...list].reverse().map((x,i)=>putItemHtml(x,(list.length-i)+" of "+list.length)).join(""):`<div class="empty">Nothing yet today.</div>`}
-    <h2 class="section-title">Out · History</h2>
-    ${days.length?days.map(d=>{
-      const dayList=groups[d],open=expandedPutDays.has(d);
-      return `<div class="hist-item"><span class="tile">•</span>
-        <div class="hist-main"><strong>${dayList.length}</strong><span>${esc(dateLabel(d))} · ${esc(fullDate(d))}</span></div>
-        <button type="button" class="remove" style="color:var(--teal)" data-action="put-day-toggle" data-day="${d}">${open?"Hide":"Times"}</button></div>
-        ${open?[...dayList].reverse().map((x,i)=>putItemHtml(x,dateLabel(d)+" · "+(dayList.length-i)+" of "+dayList.length)).join(""):""}`;
-    }).join(""):`<div class="empty">No history yet.</div>`}`;
+  </div>
+  <details class="put-fold"><summary>Add earlier time</summary>
+    <div class="put-manual" style="border-top:0;margin-top:6px;padding-top:0">
+      <label class="field">Add an In time
+        <input type="datetime-local" value="${esc(inManualValue)}" max="${esc(localInputValue())}" data-in-manual-input="1"></label>
+      <label class="field" style="margin-top:8px">Note (optional)<textarea class="note-input" rows="1" placeholder="Note" data-in-manual-note="1">${esc(inManualNote)}</textarea></label>
+      <button type="button" class="log-btn" data-action="in-add-manual">Add In</button>
+    </div>
+    <div class="put-manual">
+      <label class="field">Add an Out time
+        <input type="datetime-local" value="${esc(putManualValue)}" max="${esc(localInputValue())}" data-put-manual-input="1"></label>
+      <button type="button" class="log-btn" data-action="put-add-manual">Add Out</button>
+      <p class="note" style="text-align:left;margin-left:0">Earlier today or any past day. Saved on this phone only.</p>
+    </div>
+  </details>
+  <details class="put-fold"${editing}><summary>Today · ${inList.length} In · ${outList.length} Out</summary>
+    ${inList.length?[...inList].reverse().map((x,i)=>inItemHtml(x,"In · "+(inList.length-i)+" of "+inList.length)).join(""):`<div class="empty">No In yet today.</div>`}
+    ${outList.length?[...outList].reverse().map((x,i)=>putItemHtml(x,"Out · "+(outList.length-i)+" of "+outList.length)).join(""):`<div class="empty">No Out yet today.</div>`}
+  </details>
+  <details class="put-fold"${editing}><summary>History</summary>
+    ${dayRows(inDays,inGroups,expandedInDays,"in-day-toggle",inItemHtml,"In")}
+    ${dayRows(outDays,outGroups,expandedPutDays,"put-day-toggle",putItemHtml,"Out")}
+  </details>`;
 }
 function sortedWeights(){return [...weights].sort((a,b)=>(a.date+a.createdAt).localeCompare(b.date+b.createdAt))}
 function latestWeight(){const w=sortedWeights();return w.length?w[w.length-1]:null}
@@ -1416,7 +1426,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 20 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 21 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -1855,7 +1865,7 @@ window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=20",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=21",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>
