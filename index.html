@@ -268,7 +268,7 @@ html[data-motion="reduced"] *{transition:none!important;animation:none!important
 </head>
 <body>
 <div class="offline-bar" id="offlineBar" role="status">📴 Offline · everything still saves on this phone</div>
-<main class="wrap" id="app"></main>
+<main class="wrap" id="app"><div style="padding:48px 20px;text-align:center;font-weight:800">Loading Fitness…</div></main>
 <div class="timer" id="timer" role="timer" aria-label="Rest timer">
   <strong id="timerText">1:00</strong><span id="timerLabel">Rest. Breathe, shake it out.</span>
   <button type="button" id="timerPause">Pause</button>
@@ -279,8 +279,6 @@ html[data-motion="reduced"] *{transition:none!important;animation:none!important
 <div class="guide-overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-label="Exercise form guide"><div class="guide-sheet" id="guideSheet"></div></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="guides.js?v=30"></script>
-<script src="guides-extra.js?v=30"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
@@ -692,7 +690,7 @@ let autoSnapshots=[], autoBackupTimer=null, storagePersisted=null, autoSnapshots
 let autoMeta=loadJSON(AUTO_META_KEY,{});
 if(!autoMeta||typeof autoMeta!=="object"||Array.isArray(autoMeta))autoMeta={};
 function backupPayload(){
-  return {app:"Sameer Fitness",version:30,settings,customPlans:loadJSONEarly(CUSTOM_PLANS_KEY,null),customExercises:loadJSONEarly(CUSTOM_EXERCISES_KEY,[]),onboarding:loadJSONEarly(ONBOARD_KEY,null),exportedAt:new Date().toISOString(),
+  return {app:"Sameer Fitness",version:31,settings,customPlans:loadJSONEarly(CUSTOM_PLANS_KEY,null),customExercises:loadJSONEarly(CUSTOM_EXERCISES_KEY,[]),onboarding:loadJSONEarly(ONBOARD_KEY,null),exportedAt:new Date().toISOString(),
     entries,weights,putTaps,outTaps:putTaps,inTaps,drafts,workoutMinutes,
     theme:localStorage.getItem(THEME_KEY)||document.documentElement.dataset.theme||"light"};
 }
@@ -1471,6 +1469,16 @@ function guideFor(name){
   for(const [re,over] of GUIDE_OVERRIDES){if(re.test(name)){g={...g,...over};break}}
   return {item,g};
 }
+let guidesPromise=null;
+function loadGuides(){
+ if(window.GUIDE_IMAGES&&window.GUIDE_EXACT)return Promise.resolve();
+ if(guidesPromise)return guidesPromise;
+ guidesPromise=new Promise((resolve,reject)=>{
+  const load=src=>new Promise((res,rej)=>{const el=document.createElement("script");el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)});
+  load("guides.js?v=31").then(()=>load("guides-extra.js?v=31")).then(resolve).catch(err=>{guidesPromise=null;reject(err)});
+ });
+ return guidesPromise;
+}
 function openGuide(name){
   const {item,g}=guideFor(name);
   const cue=item.cue||"";
@@ -1489,6 +1497,11 @@ function openGuide(name){
     <p class="guide-foot">Start and finish photo guide, red shows main muscles, works offline. Use weight you can control. Stop if sharp pain, numbness or dizziness.</p>`;
   $("#guideOverlay").classList.add("show");
   document.body.style.overflow="hidden";
+  if(!(window.GUIDE_IMAGES&&window.GUIDE_EXACT)){
+    const d=$("#guideSheet .guide-diagram"); if(d)d.innerHTML='<div style="padding:28px;text-align:center;font-weight:800">Loading form photo…</div>';
+    loadGuides().then(()=>{const dd=$("#guideSheet .guide-diagram");if(dd&&$("#guideOverlay").classList.contains("show"))dd.innerHTML=guideVisual(name,guideCategory(name,item),g.muscles)})
+    .catch(()=>{const dd=$("#guideSheet .guide-diagram");if(dd)dd.innerHTML='<div style="padding:28px;text-align:center;font-weight:800">Photo needs internet first time. Instructions below still work.</div>'});
+  }
   const close=$("#guideSheet .guide-close");if(close)close.focus();
 }
 function closeGuide(){$("#guideOverlay").classList.remove("show");document.body.style.overflow=""}
@@ -1929,7 +1942,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 30 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 31 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <div class="header-actions"><button type="button" class="icon-btn" data-action="settings-toggle" aria-label="Open settings and edit plans" aria-expanded="${showSettings}">⚙️</button><button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button></div>
     </header>
@@ -2439,7 +2452,7 @@ window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=30",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=31",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>
