@@ -49,15 +49,20 @@ h1{font-size:27px;line-height:1.05;margin:0;letter-spacing:-.02em}
 .tab.active{background:var(--teal);border-color:var(--teal);color:#fff}
 .tab.active span{color:#ccfbf1}
 .progress-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:18px}
-.top-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;align-items:stretch}
-.top-grid .progress-card,.top-grid .week-card{margin:0;padding:14px;height:100%}
-.top-grid .progress-top{flex-direction:column;align-items:flex-start;gap:3px}
-.top-grid .progress-top strong{font-size:19px}
-.top-grid .progress-count{font-size:30px;font-weight:900;color:var(--teal);line-height:1.05}
-.top-grid .banner{padding:9px 8px;font-size:13px}
-.top-grid .minutes-row{flex-direction:column;align-items:stretch;gap:8px}
-.top-grid .minutes-row button{width:100%;padding:12px}
-.top-grid .week-card .note{font-size:12px}
+.top-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:8px;margin-bottom:10px;align-items:stretch}
+.top-grid .progress-card,.top-grid .week-card{margin:0;padding:9px 11px;height:100%;border-radius:16px;box-shadow:none}
+.top-grid .progress-top{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:5px;flex-wrap:wrap}
+.top-grid .progress-top strong{font-size:13.5px;letter-spacing:.01em}
+.top-grid .progress-top span{font-size:11.5px}
+.top-grid .progress-count{font-size:17px;font-weight:900;color:var(--teal);line-height:1}
+.top-grid .bar{height:5px;margin-top:7px}
+.top-grid .banner{margin-top:6px;padding:4px 6px;font-size:11px;border-radius:9px}
+.top-grid .week-card .section-title{font-size:11px;letter-spacing:.08em}
+.top-grid .week-card .note{font-size:10.5px;margin:3px 0 0;line-height:1.25}
+.top-grid .minutes-row{flex-direction:row;align-items:center;gap:6px;margin-top:6px}
+.top-grid .minutes-row label{font-size:0}
+.top-grid .minutes-row label input{margin:0;padding:7px 8px;font-size:15px;border-radius:10px;min-width:0}
+.top-grid .minutes-row button{width:auto;padding:8px 11px;font-size:13px;border-radius:10px;flex:0 0 auto}
 .progress-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .progress-top strong{font-size:17px}
 .progress-top span{color:var(--muted);font-size:13px;font-weight:700}
@@ -1232,10 +1237,10 @@ function workoutMinutesCard(plan){
   const activityMin=entries.filter(e=>e.date===selectedDate&&e.plan===plan).reduce((a,e)=>a+(Number(e.minutes)||0),0);
   return `<section class="week-card" id="workout-minutes-${plan}">
     <div class="section-title" style="margin:0">⏱️ ${label} minutes</div>
-    <p class="note" style="text-align:left;margin-left:0">Total for ${esc(dateLabel(selectedDate))}. Update anytime.${activityMin?` <strong>${fmtMin(activityMin)} activity min</strong> already count — enter only extra.`:""}</p>
+    ${activityMin?`<p class="note" style="text-align:left;margin-left:0"><strong>${fmtMin(activityMin)} activity min</strong> count · extra only</p>`:""}
     <div class="minutes-row"><label class="field">Minutes<input id="workoutMinutesInput-${plan}" type="number" inputmode="decimal" min="0" step="any" value="${rec?esc(rec.minutes):""}" placeholder="e.g. 30"></label>
     <button type="button" data-action="save-workout-minutes" data-plan="${plan}">${rec?"Update":"Save"}</button></div>
-    ${rec?`<p class="note" style="text-align:left;margin-left:0">Saved <strong>${fmtMin(rec.minutes)} min</strong> · in week total.</p>`:""}
+    ${rec?`<p class="note" style="text-align:left;margin-left:0">Saved <strong>${fmtMin(rec.minutes)} min</strong></p>`:""}
   </section>`;
 }
 function renderWeeklyMinutes(){
@@ -1460,7 +1465,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 22 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 23 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -1906,7 +1911,7 @@ window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=22",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=23",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>
