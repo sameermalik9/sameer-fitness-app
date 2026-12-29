@@ -9,6 +9,9 @@
 <title>Sameer Fitness</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="Fitness">
+<meta name="description" content="Offline workout, weight and daily tracker with form guides and rest timer.">
 <style>
 :root{
   --bg:#fff8ec; --bg2:#fdf1dc; --card:#fffdf8; --card2:#fff6e6;
@@ -238,7 +241,7 @@ input[type="datetime-local"]{min-height:48px}
 <div class="offline-bar" id="offlineBar" role="status">📴 Offline · everything still saves on this phone</div>
 <main class="wrap" id="app"></main>
 <div class="timer" id="timer" role="timer" aria-label="Rest timer">
-  <strong id="timerText">1:00</strong><span>Rest. Breathe, shake it out.</span>
+  <strong id="timerText">1:00</strong><span id="timerLabel">Rest. Breathe, shake it out.</span>
   <button type="button" id="timerPause">Pause</button>
   <button type="button" id="timerPlus">+15</button>
   <button type="button" id="timerClose" aria-label="Close timer">✕</button>
@@ -247,8 +250,8 @@ input[type="datetime-local"]{min-height:48px}
 <div class="guide-overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-label="Exercise form guide"><div class="guide-sheet" id="guideSheet"></div></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="guides.js?v=28"></script>
-<script src="guides-extra.js?v=28"></script>
+<script src="guides.js?v=29"></script>
+<script src="guides-extra.js?v=29"></script>
 <script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
@@ -1656,10 +1659,13 @@ function backupHtml(){
       <div class="backup">
         <button type="button" class="primary" data-action="export">📤 Share backup to Files / iCloud</button>
         <button type="button" data-action="import">⬆ Import backup / Apple Health</button>
+        <button type="button" data-action="notify-permission">🔔 Rest timer alerts</button>
         <button type="button" data-action="restore-latest" ${autoSnapshots.length?"":"disabled"}>↩ Restore latest auto backup</button>
       </div>
       <div id="snapshotList">${snapshotListHtml()}</div>
       <p class="note" style="text-align:left;margin-left:0">Version 20 automatically merges your on-phone backup snapshots back in if entries ever look missing (it never overwrites current entries). Auto backup runs <strong>once a day at 11:59pm</strong> and stays <strong>on this phone</strong> and protect you from accidental deletes or bad edits. They cannot protect against a lost or wiped phone, so share the single backup file (one .json file, no ZIP) to Files/iCloud about once a week. There is no account or cloud auto-upload in this app, and your health data is never put on public GitHub.</p>
+      <p class="note" style="text-align:left;margin-left:0"><strong>Rest timer:</strong> it now saves its end time, so locking the phone or switching apps does not lose it. Turn on <strong>Rest timer alerts</strong> above and iPhone can notify you when rest ends. Dynamic Island / Lock Screen Live Activity needs the future native iPhone app (plan saved in GitHub <em>ios-live-activity/</em>) — a home-screen web app cannot use Dynamic Island.</p>
+      <p class="note" style="text-align:left;margin-left:0"><strong>Install:</strong> open this page in Safari → Share → Add to Home Screen → open from that icon (same icon keeps your entries). <strong>Data:</strong> export anytime above; clear-all below deletes on-phone data after saving a restore point.</p>
       <p class="note" style="text-align:left;margin-left:0"><strong>Apple Watch:</strong> start your workout on the watch as usual. When you finish, tell Muse “sync my watch workout” and import the sync file here.</p>
       <button type="button" class="danger-btn" data-action="clear-data">Clear all app data…</button>
     </section>`;
@@ -1811,7 +1817,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 28 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 29 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -1824,31 +1830,67 @@ function render(){
     ${activeTab==="Put"?renderPut()+backupHtml():activeTab==="Weight"?renderWeight()+backupHtml():(activeTab==="Quick"?renderQuick():renderPlan(activeTab))+renderSummary()+renderHistory()}`;
 }
 
-/* Rest timer */
-let timerLeft=0,timerInt=null,timerPaused=false;
+/* Rest timer — persistent end-time (survives lock/background/reopen).
+   Native Dynamic Island/Live Activity is impossible in a PWA; see ios-live-activity/ in repo. */
+const REST_TIMER_KEY="sameerFitnessRestTimerV1";
+let timerInt=null,timerState=null,wakeLock=null;
+function saveTimer(){try{timerState?localStorage.setItem(REST_TIMER_KEY,JSON.stringify(timerState)):localStorage.removeItem(REST_TIMER_KEY)}catch{}}
+function timerLeftSec(){if(!timerState)return 0;if(timerState.paused)return Math.max(0,Math.ceil(timerState.remainingMs/1000));return Math.max(0,Math.ceil((timerState.endsAt-Date.now())/1000))}
+async function requestWake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible")wakeLock=await navigator.wakeLock.request("screen")}catch{}}
+function releaseWake(){try{wakeLock&&wakeLock.release()}catch{}wakeLock=null}
 function timerShow(){
-  const m=Math.floor(timerLeft/60),s=timerLeft%60;
-  $("#timerText").textContent=m+":"+String(s).padStart(2,"0");
-  $("#timerPause").textContent=timerPaused?"Resume":"Pause";
-  $("#timer").classList.toggle("show",timerLeft>0);
+  const left=timerLeftSec(),m=Math.floor(left/60),sec=left%60;
+  $("#timerText").textContent=m+":"+String(sec).padStart(2,"0");
+  $("#timerPause").textContent=timerState&&timerState.paused?"Resume":"Pause";
+  $("#timerLabel").textContent=timerState?("Rest"+(timerState.label?" · "+timerState.label:"")+". Breathe, shake it out."):"Rest. Breathe, shake it out.";
+  $("#timer").classList.toggle("show",!!timerState&&left>0);
 }
-function startRest(){
-  timerLeft=60;timerPaused=false;clearInterval(timerInt);timerShow();
-  timerInt=setInterval(()=>{
-    if(timerPaused)return;
-    timerLeft--;timerShow();
-    if(timerLeft<=0){
-      clearInterval(timerInt);timerShow();
-      if(navigator.vibrate)navigator.vibrate([160,80,160]);
-      try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();
-        o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.35);}catch{}
-      toast("Rest done. Next set 💪");
+async function notifyRestDone(){
+  try{
+    if("Notification" in window&&Notification.permission==="granted"){
+      const reg="serviceWorker" in navigator?await navigator.serviceWorker.getRegistration():null;
+      const opts={body:"Rest done. Next set 💪",tag:"rest-timer",renotify:true,icon:"icon.svg",badge:"icon.svg",vibrate:[160,80,160]};
+      if(reg&&reg.showNotification)await reg.showNotification("Sameer Fitness",opts);
+      else new Notification("Sameer Fitness",opts);
     }
-  },1000);
+  }catch{}
 }
-$("#timerPause").addEventListener("click",()=>{timerPaused=!timerPaused;timerShow()});
-$("#timerPlus").addEventListener("click",()=>{timerLeft+=15;timerShow()});
-$("#timerClose").addEventListener("click",()=>{timerLeft=0;clearInterval(timerInt);timerShow()});
+function finishRest(announce=true){
+  clearInterval(timerInt);timerInt=null;timerState=null;saveTimer();releaseWake();timerShow();
+  if(announce){if(navigator.vibrate)navigator.vibrate([160,80,160]);notifyRestDone();
+    try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.35);}catch{}
+    toast("Rest done. Next set 💪");}
+}
+function tickTimer(){if(!timerState)return;if(!timerState.paused&&timerState.endsAt<=Date.now()){finishRest(true);return}timerShow()}
+function armTimer(){clearInterval(timerInt);timerInt=setInterval(tickTimer,250);tickTimer();requestWake()}
+function startRest(label){
+  timerState={endsAt:Date.now()+60000,paused:false,remainingMs:60000,label:label||"",startedAt:Date.now()};
+  saveTimer();armTimer();
+  if(navigator.vibrate)navigator.vibrate(25);
+}
+function restoreTimer(){
+  try{timerState=JSON.parse(localStorage.getItem(REST_TIMER_KEY))}catch{timerState=null}
+  if(!timerState||(!timerState.paused&&!timerState.endsAt)){timerState=null;timerShow();return}
+  if(!timerState.paused&&timerState.endsAt<=Date.now()){finishRest(true);return}
+  armTimer();
+}
+$("#timerPause").addEventListener("click",()=>{
+  if(!timerState)return;
+  if(timerState.paused){timerState.paused=false;timerState.endsAt=Date.now()+timerState.remainingMs;requestWake()}
+  else{timerState.remainingMs=Math.max(0,timerState.endsAt-Date.now());timerState.paused=true;releaseWake()}
+  saveTimer();timerShow();if(navigator.vibrate)navigator.vibrate(20);
+});
+$("#timerPlus").addEventListener("click",()=>{
+  if(!timerState)return;
+  if(timerState.paused)timerState.remainingMs+=15000;else timerState.endsAt+=15000;
+  saveTimer();timerShow();if(navigator.vibrate)navigator.vibrate(20);
+});
+$("#timerClose").addEventListener("click",()=>finishRest(false));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){tickTimer();if(timerState&&!timerState.paused)requestWake()}});
+window.addEventListener("pageshow",()=>tickTimer());
+window.addEventListener("focus",()=>tickTimer());
+restoreTimer();
 
 function findPlanExercise(plan,name){return PLANS[plan].strength.find(x=>x.name===name)}
 function findQuickItem(name){for(const g of QUICK){const x=g.items.find(i=>i.name===name);if(x)return x}return null}
@@ -1875,16 +1917,16 @@ document.addEventListener("click",async e=>{
     if(scope==="day"){
       const plan=btn.dataset.plan,ex=findPlanExercise(plan,name),sets=getSets(plan,ex);
       if(a==="add-set"){if(sets.length<8)sets.push({...sets[sets.length-1],done:false})}
-      else{const i=Number(btn.dataset.index);sets[i].done=!sets[i].done;if(sets[i].done)startRest()}
+      else{const i=Number(btn.dataset.index);sets[i].done=!sets[i].done;if(sets[i].done)startRest(name)}
       commitSets(plan,ex,sets);
     }else if(scope==="plan-extra"){
       const plan=btn.dataset.plan,item=findQuickItem(name),q=getExtra(plan,item);
       if(a==="add-set"){if(q.sets.length<8)q.sets.push({...q.sets[q.sets.length-1],done:false})}
-      else{const i=Number(btn.dataset.index);q.sets[i].done=!q.sets[i].done;if(q.sets[i].done)startRest()}
+      else{const i=Number(btn.dataset.index);q.sets[i].done=!q.sets[i].done;if(q.sets[i].done)startRest(name)}
     }else{
       const item=findQuickItem(name),q=getQuick(item);
       if(a==="add-set"){if(q.sets.length<8)q.sets.push({...q.sets[q.sets.length-1],done:false})}
-      else{const i=Number(btn.dataset.index);q.sets[i].done=!q.sets[i].done;if(q.sets[i].done)startRest()}
+      else{const i=Number(btn.dataset.index);q.sets[i].done=!q.sets[i].done;if(q.sets[i].done)startRest(name)}
     }
     render();
   }
@@ -2132,6 +2174,12 @@ document.addEventListener("click",async e=>{
     localStorage.setItem(DRAFTS_KEY,"{}");localStorage.setItem(WORKOUT_MINUTES_KEY,"[]");
     render();toast("App data cleared. Restore point kept in Offline & backup.");
   }
+  else if(a==="notify-permission"){
+    if(!("Notification" in window)){toast("Notifications need the installed home-screen app on iPhone (iOS 16.4+)");return}
+    try{const perm=await Notification.requestPermission();
+      toast(perm==="granted"?"Rest alerts on 🔔 Lock the phone, timer keeps going":"Alerts not allowed — timer still survives lock in the app");
+    }catch{toast("Could not turn on alerts here")}
+  }
   else if(a==="import"){$("#importFile").click()}
 });
 document.addEventListener("change",e=>{if(e.target.hasAttribute&&e.target.hasAttribute("data-week-select")){selectedWeekStart=e.target.value;render()}});
@@ -2261,7 +2309,7 @@ window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=27",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=29",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>

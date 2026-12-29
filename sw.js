@@ -1,4 +1,4 @@
-const CACHE = "sameer-fitness-v30";
+const CACHE = "sameer-fitness-v31";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./guides.js", "./guides-extra.js"];
 
 self.addEventListener("install", (event) => {
@@ -49,4 +49,18 @@ self.addEventListener("fetch", (event) => {
         });
       })
   );
+});
+
+/* Rest-timer / future push notifications: tap opens the app. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
+    for(const c of list){ if("focus" in c) return c.focus(); }
+    return clients.openWindow("./index.html");
+  }));
+});
+self.addEventListener("push", (event) => {
+  let data={title:"Sameer Fitness",body:"Rest done. Next set"};
+  try{ if(event.data) data={...data,...event.data.json()}; }catch{}
+  event.waitUntil(self.registration.showNotification(data.title,{body:data.body,tag:"rest-timer",icon:"./icon.svg",badge:"./icon.svg"}));
 });
