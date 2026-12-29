@@ -49,6 +49,15 @@ h1{font-size:27px;line-height:1.05;margin:0;letter-spacing:-.02em}
 .tab.active{background:var(--teal);border-color:var(--teal);color:#fff}
 .tab.active span{color:#ccfbf1}
 .progress-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:18px}
+.top-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;align-items:stretch}
+.top-grid .progress-card,.top-grid .week-card{margin:0;padding:14px;height:100%}
+.top-grid .progress-top{flex-direction:column;align-items:flex-start;gap:3px}
+.top-grid .progress-top strong{font-size:19px}
+.top-grid .progress-count{font-size:30px;font-weight:900;color:var(--teal);line-height:1.05}
+.top-grid .banner{padding:9px 8px;font-size:13px}
+.top-grid .minutes-row{flex-direction:column;align-items:stretch;gap:8px}
+.top-grid .minutes-row button{width:100%;padding:12px}
+.top-grid .week-card .note{font-size:12px}
 .progress-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .progress-top strong{font-size:17px}
 .progress-top span{color:var(--muted);font-size:13px;font-weight:700}
@@ -154,7 +163,14 @@ label.field input:focus{border-color:var(--teal2)}
 .put-mini .in-btn,.put-mini .put-btn{width:100%;aspect-ratio:auto;height:54px;border-radius:16px;font-size:21px;margin:10px 0 6px;box-shadow:0 8px 20px rgba(15,118,110,.22)}
 .put-mini .put-undo{padding:6px 12px;margin-top:2px;font-size:13px;border-radius:10px}
 .put-last{color:var(--muted);font-size:12px;font-weight:700;margin-top:6px;min-height:15px}
-.put-note{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px;outline:none;font-family:inherit}
+.put-note{width:100%;height:40px;margin-top:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:15px;outline:none;font-family:inherit}
+.put-side-extra{min-height:64px;margin-top:8px;display:flex;flex-direction:column;justify-content:flex-start}
+.put-side-extra .put-note{margin-top:0}
+.out-amount-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.out-amount-head strong{color:var(--teal);font-size:15px;letter-spacing:0}
+.out-slider{width:100%;accent-color:var(--teal);height:28px;margin:0;cursor:pointer}
+.out-ticks{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--muted);padding:0 1px}
+.out-ticks span.active{color:var(--teal)}
 details.put-fold{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow)}
 details.put-fold summary{font-weight:900;cursor:pointer;color:var(--teal);font-size:15px}
 details.put-fold .put-manual{margin-top:10px;padding-top:10px}
@@ -454,7 +470,7 @@ if(weights.some(w=>w.id==="seed-2026-12-25")&&!weights.some(w=>w.date==="2026-11
 }
 let putTaps=loadJSON(PUT_KEY,[]);
 if(!Array.isArray(putTaps)) putTaps=[];
-putTaps=putTaps.filter(x=>x&&x.id&&x.at&&!isNaN(Date.parse(x.at))).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+putTaps=putTaps.filter(x=>x&&x.id&&x.at&&!isNaN(Date.parse(x.at))).map(x=>({id:x.id,at:x.at,...([10,25,50,75,100].includes(Number(x.amount))?{amount:Number(x.amount)}:{})})).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
 let inTaps=loadJSON(IN_KEY,[]);
 if(!Array.isArray(inTaps)) inTaps=[];
 inTaps=inTaps.filter(x=>x&&x.id&&x.at&&!isNaN(Date.parse(x.at))).map(x=>({id:x.id,at:x.at,note:typeof x.note==="string"?x.note:""})).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
@@ -471,6 +487,15 @@ let searchQuery="";
 let showAllOther=false;
 const revealedOther=new Set();
 let putManualValue="",putEditingId=null,putEditValue="";
+const OUT_AMOUNTS=[10,25,50,75,100];
+let outAmount=100,outManualAmount=100,outEditAmount=100;
+const outAmountLabel=v=>Number(v)===10?">10%":Number(v)+"%";
+function outSliderHtml(value,attr){
+  const idx=Math.max(0,OUT_AMOUNTS.indexOf(Number(value)));
+  return `<div class="out-amount-head"><span>Amount</span><strong data-out-amount-value="${attr}">${outAmountLabel(OUT_AMOUNTS[idx])}</strong></div>
+  <input class="out-slider" type="range" min="0" max="4" step="1" value="${idx}" data-out-amount="${attr}" aria-label="Out amount">
+  <div class="out-ticks" data-out-ticks="${attr}">${OUT_AMOUNTS.map((v,i)=>`<span class="${i===idx?"active":""}">${outAmountLabel(v)}</span>`).join("")}</div>`;
+}
 const expandedPutDays=new Set();
 let inNote="",inManualValue="",inManualNote="",inEditingId=null,inEditValue="",inEditNote="";
 const expandedInDays=new Set();
@@ -506,7 +531,7 @@ let autoSnapshots=[], autoBackupTimer=null, storagePersisted=null, autoSnapshots
 let autoMeta=loadJSON(AUTO_META_KEY,{});
 if(!autoMeta||typeof autoMeta!=="object"||Array.isArray(autoMeta))autoMeta={};
 function backupPayload(){
-  return {app:"Sameer Fitness",version:21,exportedAt:new Date().toISOString(),
+  return {app:"Sameer Fitness",version:22,exportedAt:new Date().toISOString(),
     entries,weights,putTaps,outTaps:putTaps,inTaps,drafts,workoutMinutes,
     theme:localStorage.getItem(THEME_KEY)||document.documentElement.dataset.theme||"light"};
 }
@@ -674,7 +699,7 @@ function mergeRecoveredData(){
       if(x&&x.id&&x.at&&!inIds.has(x.id)){inTaps.push({id:x.id,at:x.at,note:typeof x.note==="string"?x.note:""});inIds.add(x.id);added++}
     });
     [...(Array.isArray(data.outTaps)?data.outTaps:[]),...(Array.isArray(data.putTaps)?data.putTaps:[])].forEach(x=>{
-      if(x&&x.id&&x.at&&!outIds.has(x.id)){putTaps.push({id:x.id,at:x.at});outIds.add(x.id);added++}
+      if(x&&x.id&&x.at&&!outIds.has(x.id)){putTaps.push({id:x.id,at:x.at,...(OUT_AMOUNTS.includes(Number(x.amount))?{amount:Number(x.amount)}:{})});outIds.add(x.id);added++}
     });
     (Array.isArray(data.weights)?data.weights:[]).forEach(x=>{
       if(x&&x.date&&Number(x.weightLb)&&!weightIds.has(x.id)&&!weightDates.has(x.date)){
@@ -754,12 +779,13 @@ function putItemHtml(x,label){
     return `<div class="card"><div class="hist-main"><strong>Edit Out time</strong><span>${esc(fullDate(putDay(x.at)))} · ${esc(putTime(x.at))}</span></div>
       <div class="put-edit"><label class="field">Date and time
         <input type="datetime-local" value="${esc(putEditValue||localInputValue(new Date(x.at)))}" max="${esc(localInputValue())}" data-put-edit-input="1"></label>
+        <div>${outSliderHtml(outEditAmount,"edit")}</div>
         <div class="put-edit-row"><button type="button" data-action="put-edit-cancel">Cancel</button>
         <button type="button" class="primary" data-action="put-edit-save" data-id="${x.id}">Save time</button></div>
       </div></div>`;
   }
   return `<div class="hist-item"><span class="tile">•</span>
-    <div class="hist-main"><strong>${esc(putTime(x.at))}</strong><span>${esc(label)}</span></div>
+    <div class="hist-main"><strong>${esc(putTime(x.at))}${x.amount?` · ${outAmountLabel(x.amount)}`:""}</strong><span>${esc(label)}</span></div>
     <button type="button" class="remove" style="color:var(--teal)" data-action="put-edit" data-id="${x.id}">Edit</button>
     <button type="button" class="remove" data-action="put-delete" data-id="${x.id}">Delete</button></div>`;
 }
@@ -803,7 +829,7 @@ function renderPut(){
       <div class="in-count">${inList.length}</div>
       <div class="put-label">Today</div>
       <button type="button" class="in-btn" data-action="in-tap" aria-label="In">In</button>
-      <input class="put-note" type="text" placeholder="Note (optional)" value="${esc(inNote)}" data-in-note="1">
+      <div class="put-side-extra"><input class="put-note" type="text" placeholder="Note (optional)" value="${esc(inNote)}" data-in-note="1"></div>
       <div class="put-last">${lastIn?"Last "+esc(lastIn):""}</div>
       <button type="button" class="put-undo" data-action="in-undo" ${inTaps.length?"":"disabled"}>Undo last</button>
     </section>
@@ -812,6 +838,7 @@ function renderPut(){
       <div class="put-count">${outList.length}</div>
       <div class="put-label">Today</div>
       <button type="button" class="put-btn" data-action="put-tap" aria-label="Out">Out</button>
+      <div class="put-side-extra">${outSliderHtml(outAmount,"main")}</div>
       <div class="put-last">${lastOut?"Last "+esc(lastOut):""}</div>
       <button type="button" class="put-undo" data-action="put-undo" ${putTaps.length?"":"disabled"}>Undo last</button>
     </section>
@@ -826,6 +853,7 @@ function renderPut(){
     <div class="put-manual">
       <label class="field">Add an Out time
         <input type="datetime-local" value="${esc(putManualValue)}" max="${esc(localInputValue())}" data-put-manual-input="1"></label>
+      <div style="margin-top:10px">${outSliderHtml(outManualAmount,"manual")}</div>
       <button type="button" class="log-btn" data-action="put-add-manual">Add Out</button>
       <p class="note" style="text-align:left;margin-left:0">Earlier today or any past day. Saved on this phone only.</p>
     </div>
@@ -1044,12 +1072,12 @@ function planExtraCard(plan,item){
 function renderPlan(plan){
   const p=PLANS[plan], c=planCounts(plan), pct=c.total?Math.round(c.done/c.total*100):0;
   const extras=planExtraItems(plan);
-  return `<section class="progress-card">
-      <div class="progress-top"><strong>${p.label} workout</strong><span>${c.done} of ${c.total} done</span></div>
+  return `<div class="top-grid"><section class="progress-card">
+      <div class="progress-top"><strong>${p.label} workout</strong><span class="progress-count">${c.done} of ${c.total}</span><span>done</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      ${c.done===c.total?`<div class="banner">🎉 Day done. Strong work, Sameer.</div>`:""}
+      ${c.done===c.total?`<div class="banner">🎉 Day done. Strong work.</div>`:""}
     </section>
-    ${workoutMinutesCard(plan)}
+    ${workoutMinutesCard(plan)}</div>
     ${renderSearch(plan)}
     <h2 class="section-title">Strength</h2>
     ${p.strength.map(ex=>liftCard(plan,ex)).join("")}
@@ -1156,7 +1184,13 @@ function renderSearch(context){
 }
 
 function renderQuick(){
-  return workoutMinutesCard("Quick")+renderSearch("Quick")+QUICK.map(g=>{
+  const logged=entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").length;
+  const actMin=entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").reduce((a,e)=>a+(Number(e.minutes)||0),0);
+  return `<div class="top-grid"><section class="progress-card">
+      <div class="progress-top"><strong>Quick log</strong><span class="progress-count">${logged}</span><span>logged${actMin?` · ${fmtMin(actMin)} activity min`:""}</span></div>
+      <div class="bar"><i style="width:${logged?100:0}%"></i></div>
+    </section>
+    ${workoutMinutesCard("Quick")}</div>`+renderSearch("Quick")+QUICK.map(g=>{
     if(g.title!=="Other")return `<h2 class="section-title">${esc(g.title)}</h2>${g.items.map(quickCard).join("")}`;
     const loggedToday=new Set(entries.filter(e=>e.date===selectedDate&&e.plan==="Quick").map(e=>e.name));
     const visible=g.items.filter(item=>showAllOther||item.name==="Other activity"||revealedOther.has(item.name)||loggedToday.has(item.name));
@@ -1198,10 +1232,10 @@ function workoutMinutesCard(plan){
   const activityMin=entries.filter(e=>e.date===selectedDate&&e.plan===plan).reduce((a,e)=>a+(Number(e.minutes)||0),0);
   return `<section class="week-card" id="workout-minutes-${plan}">
     <div class="section-title" style="margin:0">⏱️ ${label} minutes</div>
-    <p class="note" style="text-align:left;margin-left:0">Enter total minutes for this ${plan==="Quick"?"Quick log session":"workout"} on ${esc(fullDate(selectedDate))}. You can update it anytime.${activityMin?` Activity minutes already logged here today: <strong>${fmtMin(activityMin)} min</strong> — they already count toward your week, so enter only extra session minutes not already logged.`:""}</p>
+    <p class="note" style="text-align:left;margin-left:0">Total for ${esc(dateLabel(selectedDate))}. Update anytime.${activityMin?` <strong>${fmtMin(activityMin)} activity min</strong> already count — enter only extra.`:""}</p>
     <div class="minutes-row"><label class="field">Minutes<input id="workoutMinutesInput-${plan}" type="number" inputmode="decimal" min="0" step="any" value="${rec?esc(rec.minutes):""}" placeholder="e.g. 30"></label>
     <button type="button" data-action="save-workout-minutes" data-plan="${plan}">${rec?"Update":"Save"}</button></div>
-    ${rec?`<p class="note" style="text-align:left;margin-left:0">Saved: <strong>${fmtMin(rec.minutes)} min</strong> · counts in this week's total below.</p>`:""}
+    ${rec?`<p class="note" style="text-align:left;margin-left:0">Saved <strong>${fmtMin(rec.minutes)} min</strong> · in week total.</p>`:""}
   </section>`;
 }
 function renderWeeklyMinutes(){
@@ -1426,7 +1460,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 21 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 22 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>
     </header>
@@ -1613,7 +1647,7 @@ document.addEventListener("click",async e=>{
     const when=new Date(putManualValue);
     if(!putManualValue||isNaN(when)){toast("Pick a date and time first");return}
     if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
-    putTaps.push({id:uid(),at:when.toISOString()});
+    putTaps.push({id:uid(),at:when.toISOString(),amount:outManualAmount});
     putTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));savePut();
     expandedPutDays.add(putDay(when.toISOString()));
     putManualValue=localInputValue();
@@ -1621,7 +1655,7 @@ document.addEventListener("click",async e=>{
   }
   else if(a==="put-edit"){
     const item=putTaps.find(x=>x.id===btn.dataset.id);if(!item)return;
-    putEditingId=item.id;putEditValue=localInputValue(new Date(item.at));render();
+    putEditingId=item.id;putEditValue=localInputValue(new Date(item.at));outEditAmount=OUT_AMOUNTS.includes(Number(item.amount))?Number(item.amount):100;render();
   }
   else if(a==="put-edit-cancel"){putEditingId=null;putEditValue="";render()}
   else if(a==="put-edit-save"){
@@ -1629,7 +1663,7 @@ document.addEventListener("click",async e=>{
     const when=new Date(putEditValue);
     if(!putEditValue||isNaN(when)){toast("Pick a date and time first");return}
     if(when.getTime()>Date.now()+60000){toast("That time is in the future");return}
-    item.at=when.toISOString();
+    item.at=when.toISOString();item.amount=outEditAmount;
     putTaps.sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));savePut();
     expandedPutDays.add(putDay(item.at));
     putEditingId=null;putEditValue="";
@@ -1640,9 +1674,9 @@ document.addEventListener("click",async e=>{
     expandedPutDays.has(d)?expandedPutDays.delete(d):expandedPutDays.add(d);render();
   }
   else if(a==="put-tap"){
-    putTaps.push({id:uid(),at:new Date().toISOString()});savePut();
+    putTaps.push({id:uid(),at:new Date().toISOString(),amount:outAmount});savePut();
     if(navigator.vibrate)navigator.vibrate(35);
-    toast("Out "+putToday().length+" today ✓");render();
+    toast("Out "+putToday().length+" today · "+outAmountLabel(outAmount)+" ✓");render();
   }
   else if(a==="put-undo"){
     if(!putTaps.length)return;
@@ -1779,6 +1813,13 @@ document.addEventListener("input",e=>{
   if(el.hasAttribute("data-in-manual-note")){inManualNote=el.value}
   if(el.hasAttribute("data-in-edit-input")){inEditValue=el.value}
   if(el.hasAttribute("data-in-edit-note")){inEditNote=el.value}
+  if(el.hasAttribute("data-out-amount")){
+    const v=OUT_AMOUNTS[Number(el.value)]||100,kind=el.dataset.outAmount;
+    if(kind==="manual")outManualAmount=v;else if(kind==="edit")outEditAmount=v;else outAmount=v;
+    const lab=document.querySelector(`[data-out-amount-value="${kind}"]`);if(lab)lab.textContent=outAmountLabel(v);
+    const ticks=document.querySelector(`[data-out-ticks="${kind}"]`);
+    if(ticks)[...ticks.children].forEach((t,i)=>t.classList.toggle("active",i===Number(el.value)));
+  }
   if(el.dataset.putManualInput){putManualValue=el.value}
   if(el.dataset.putEditInput){putEditValue=el.value}
   if(el.dataset.weightInput){weightInput=el.value}
@@ -1827,7 +1868,7 @@ $("#importFile").addEventListener("change",async e=>{
       const pids=new Set(putTaps.map(x=>x.id));
       importedOut.filter(x=>x&&x.at&&!isNaN(Date.parse(x.at))).forEach(x=>{
         const id=x.id||uid();if(pids.has(id))return;
-        putTaps.push({id,at:new Date(x.at).toISOString()});pids.add(id);addedPut++;
+        putTaps.push({id,at:new Date(x.at).toISOString(),...(OUT_AMOUNTS.includes(Number(x.amount))?{amount:Number(x.amount)}:{})});pids.add(id);addedPut++;
       });
       putTaps.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));savePut();
     }
@@ -1865,7 +1906,7 @@ window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=21",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=22",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>
