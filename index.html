@@ -280,6 +280,26 @@ html[data-motion="reduced"] *{transition:none!important;animation:none!important
 <input type="file" id="importFile" accept="application/json" hidden>
 
 <script>
+window.__fitnessBooted=false;
+window.__fitnessBootTimer=setTimeout(function(){
+  if(window.__fitnessBooted)return;
+  var app=document.getElementById("app");
+  if(app&&app.textContent.indexOf("Loading Fitness")>-1){
+    app.innerHTML='<div style="padding:48px 20px;text-align:center"><div style="font-weight:800;margin-bottom:12px">Fitness took too long to open.</div><p style="margin-bottom:16px">Your entries are still saved on this phone.</p><button type="button" id="bootRetry" style="padding:14px 22px;border-radius:15px;border:0;background:#0f766e;color:#fff;font-weight:900">Reload app</button></div>';
+    var b=document.getElementById("bootRetry");
+    if(b)b.addEventListener("click",function(){
+      var done=function(){location.reload()};
+      try{
+        var jobs=[];
+        if("caches" in window)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+        if("serviceWorker" in navigator)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+        Promise.all(jobs).then(done).catch(done);
+      }catch(e){done()}
+    });
+  }
+},4000);
+</script>
+<script>
 "use strict";
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -583,14 +603,14 @@ const QUICK = [
   ]}
 ];
 const ICONS = {};
-Object.values(PLANS).forEach(p=>[...p.strength,...p.stretches].forEach(x=>ICONS[x.name]=x.icon));
+Object.values(DEFAULT_PLANS).forEach(p=>[...p.strength,...p.stretches].forEach(x=>ICONS[x.name]=x.icon));
 QUICK.forEach(g=>g.items.forEach(x=>ICONS[x.name]=x.icon));
 
 
 /* ---- v30 settings, editable plans, custom exercises (new keys only; entries untouched) ---- */
 const SETTINGS_KEY="sameerFitnessSettingsV1", CUSTOM_PLANS_KEY="sameerFitnessCustomPlansV1", CUSTOM_EXERCISES_KEY="sameerFitnessCustomExercisesV1", ONBOARD_KEY="sameerFitnessOnboardingV1";
 function loadJSONEarly(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}}
-let settings={units:"lb",distance:"km",restSec:60,sound:true,haptics:true,textScale:1,contrast:"normal",motion:"auto",goal:"stronger",days:3,equipment:"gym",...loadJSONEarly(SETTINGS_KEY,{})};
+let settings={units:"lb",distance:"km",restSec:60,sound:true,haptics:true,textScale:1,contrast:"normal",motion:"auto",goal:"stronger",days:3,equipment:"gym",...(function(){const s=loadJSONEarly(SETTINGS_KEY,{});return s&&typeof s==="object"&&!Array.isArray(s)?s:{}})()};
 let customExercises=loadJSONEarly(CUSTOM_EXERCISES_KEY,[]); if(!Array.isArray(customExercises))customExercises=[];
 customExercises=customExercises.filter(x=>x&&x.name).map(x=>({name:String(x.name),icon:x.icon||"✨",type:x.type==="activity"?"activity":"lift",reps:10,target:"2 sets · 10 reps",fields:["minutes","note"],cue:x.cue||"Move with control, breathe out on effort, stop if sharp pain.",keywords:"custom "+String(x.name).toLowerCase()}));
 if(customExercises.length)QUICK.find(g=>g.title==="Other").items.push(...customExercises);
@@ -613,6 +633,7 @@ const ENTRIES_KEY="sameerFitnessEntriesV2", DRAFTS_KEY="sameerFitnessDraftsV2", 
 function loadJSON(key,fallback){try{const v=JSON.parse(localStorage.getItem(key));return v??fallback}catch{return fallback}}
 let entries=loadJSON(ENTRIES_KEY,[]);
 if(!Array.isArray(entries)) entries=[];
+entries=entries.filter(x=>x&&typeof x==="object"&&x.date&&x.name);
 let weights=loadJSON(WEIGHTS_KEY,null);
 if(!Array.isArray(weights)){
   weights=[
@@ -690,7 +711,7 @@ let autoSnapshots=[], autoBackupTimer=null, storagePersisted=null, autoSnapshots
 let autoMeta=loadJSON(AUTO_META_KEY,{});
 if(!autoMeta||typeof autoMeta!=="object"||Array.isArray(autoMeta))autoMeta={};
 function backupPayload(){
-  return {app:"Sameer Fitness",version:31,settings,customPlans:loadJSONEarly(CUSTOM_PLANS_KEY,null),customExercises:loadJSONEarly(CUSTOM_EXERCISES_KEY,[]),onboarding:loadJSONEarly(ONBOARD_KEY,null),exportedAt:new Date().toISOString(),
+  return {app:"Sameer Fitness",version:32,settings,customPlans:loadJSONEarly(CUSTOM_PLANS_KEY,null),customExercises:loadJSONEarly(CUSTOM_EXERCISES_KEY,[]),onboarding:loadJSONEarly(ONBOARD_KEY,null),exportedAt:new Date().toISOString(),
     entries,weights,putTaps,outTaps:putTaps,inTaps,drafts,workoutMinutes,
     theme:localStorage.getItem(THEME_KEY)||document.documentElement.dataset.theme||"light"};
 }
@@ -1475,7 +1496,7 @@ function loadGuides(){
  if(guidesPromise)return guidesPromise;
  guidesPromise=new Promise((resolve,reject)=>{
   const load=src=>new Promise((res,rej)=>{const el=document.createElement("script");el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)});
-  load("guides.js?v=31").then(()=>load("guides-extra.js?v=31")).then(resolve).catch(err=>{guidesPromise=null;reject(err)});
+  load("guides.js?v=32").then(()=>load("guides-extra.js?v=32")).then(resolve).catch(err=>{guidesPromise=null;reject(err)});
  });
  return guidesPromise;
 }
@@ -1942,7 +1963,7 @@ function render(){
   $("#app").innerHTML=`
     <header>
       <div class="brand"><div class="logo">💪</div>
-        <div><h1>Sameer Fitness</h1><div class="sub">Version 31 · A · B · C · Quick log · Weight · Put</div></div>
+        <div><h1>Sameer Fitness</h1><div class="sub">Version 32 · A · B · C · Quick log · Weight · Put</div></div>
       </div>
       <div class="header-actions"><button type="button" class="icon-btn" data-action="settings-toggle" aria-label="Open settings and edit plans" aria-expanded="${showSettings}">⚙️</button><button type="button" class="icon-btn" data-action="theme" aria-label="Toggle dark mode">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button></div>
     </header>
@@ -2445,14 +2466,15 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeGuide()});
 const savedTheme=localStorage.getItem(THEME_KEY);
 document.documentElement.dataset.theme=savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 if(!localStorage.getItem(ONBOARD_KEY)&&entries.length===0&&inTaps.length===0&&putTaps.length===0)onboardStep=0;
-render();
+try{render()}catch(err){console.error(err);try{activeTab="Tue";render()}catch(e2){console.error(e2)}}
+if(!document.querySelector("#app").textContent.includes("Loading Fitness")){window.__fitnessBooted=true;clearTimeout(window.__fitnessBootTimer)}
 updateOfflineBar();
 window.addEventListener("online",()=>{updateOfflineBar();toast("Back online ✓")});
 window.addEventListener("offline",updateOfflineBar);
 initStorageProtection();
 loadAutoSnapshots().then(()=>{mergeRecoveredData();scheduleAutoBackup();updateBackupDom()}).catch(()=>scheduleAutoBackup());
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js?v=31",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=32",{updateViaCache:"none"})
     .then(reg=>reg.update()).catch(()=>{});
 }
 </script>
